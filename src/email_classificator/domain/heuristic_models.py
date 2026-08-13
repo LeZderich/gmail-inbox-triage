@@ -37,6 +37,18 @@ class EmailFilterInput(BaseModel):
         default=None,
         description="Adresse email complète de l'expéditeur (fallback pour extraire le domaine)",
     )
+    has_list_unsubscribe: bool = Field(
+        default=False,
+        description="Header List-Unsubscribe présent (mailing list / newsletter)",
+    )
+    has_list_id: bool = Field(
+        default=False,
+        description="Header List-Id présent",
+    )
+    precedence: str = Field(
+        default="",
+        description="Header Precedence (bulk, list, junk)",
+    )
 
     def get_domain(self) -> Optional[str]:
         """Retourne le domaine expéditeur (sender_domain ou extrait de sender_email)."""
@@ -44,6 +56,12 @@ class EmailFilterInput(BaseModel):
             return self.sender_domain.lower().strip()
         if self.sender_email and "@" in self.sender_email:
             return self.sender_email.split("@")[-1].lower().strip()
+        return None
+
+    def get_local_part(self) -> Optional[str]:
+        """Local-part of the sender address (before @), lowercased."""
+        if self.sender_email and "@" in self.sender_email:
+            return self.sender_email.split("@")[0].lower().strip()
         return None
 
 

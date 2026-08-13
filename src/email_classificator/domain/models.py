@@ -37,6 +37,9 @@ class EmailSummary:
     snippet: str
     has_attachments: bool
     label_ids: tuple[str, ...]
+    has_list_unsubscribe: bool = False
+    has_list_id: bool = False
+    precedence: str = ""
 
 
 @dataclass
@@ -52,6 +55,9 @@ class Email:
     body_plain: str
     has_attachments: bool
     label_ids: tuple[str, ...]
+    has_list_unsubscribe: bool = False
+    has_list_id: bool = False
+    precedence: str = ""
 
     @classmethod
     def from_summary(cls, summary: EmailSummary, body_plain: str = "") -> "Email":
@@ -65,6 +71,9 @@ class Email:
             body_plain=body_plain,
             has_attachments=summary.has_attachments,
             label_ids=summary.label_ids,
+            has_list_unsubscribe=summary.has_list_unsubscribe,
+            has_list_id=summary.has_list_id,
+            precedence=summary.precedence,
         )
 
 

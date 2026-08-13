@@ -2,13 +2,16 @@
 
 from abc import ABC, abstractmethod
 import re
-from typing import Optional
 
 from email_classificator.domain.heuristic_models import EmailFilterInput
 
 
 class HeuristicRule(ABC):
-    """Contrat d'une règle heuristique : indique si l'email doit être PROTECTED et le nom de la règle."""
+    """Matching strategy: True if this email matches the rule.
+
+    The filter agent decides the outcome (PROTECTED vs CANDIDATE_FOR_DELETION)
+    from which list the rule is registered on — subclasses must not change that.
+    """
 
     @property
     @abstractmethod
@@ -18,7 +21,7 @@ class HeuristicRule(ABC):
 
     @abstractmethod
     def matches(self, email: EmailFilterInput) -> bool:
-        """Retourne True si l'email doit être protégé par cette règle."""
+        """Return True if this rule applies to the email."""
         ...
 
 
@@ -94,6 +97,7 @@ class GovernmentMilitaryDomainRule(HeuristicRule):
         re.compile(r"\.gov$", re.IGNORECASE),           # .gov (USA, etc.)
         re.compile(r"\.gouv\.fr$", re.IGNORECASE),     # France
         re.compile(r"\.gouv\.", re.IGNORECASE),        # *.gouv.*
+        re.compile(r"^gouv\.", re.IGNORECASE),         # gouv.fr
         re.compile(r"\.mil$", re.IGNORECASE),          # US military
         re.compile(r"\.armee\.", re.IGNORECASE),       # France (min. armées)
         re.compile(r"\.defense\.gov", re.IGNORECASE),
@@ -117,6 +121,88 @@ class GovernmentMilitaryDomainRule(HeuristicRule):
         return False
 
 
+class NewsletterRule(HeuristicRule):
+    """Mailing-list / newsletter signals → candidate for deletion."""
+
+    PHRASES = frozenset({
+        "newsletter",
+        "désabonner",
+        "desabonner",
+        "désinscription",
+        "desinscription",
+        "unsubscribe",
+        "se désinscrire",
+        "se desinscrire",
+        "ne plus recevoir",
+        "view in browser",
+        "voir dans le navigateur",
+    })
+    BULK_PRECEDENCE = frozenset({"bulk", "list", "junk"})
+
+    @property
+    def rule_name(self) -> str:
+        return "newsletter"
+
+    def matches(self, email: EmailFilterInput) -> bool:
+        if email.has_list_id:
+            return True
+        if email.precedence.strip().lower() in self.BULK_PRECEDENCE:
+            return True
+        if email.has_list_unsubscribe:
+            return True
+        text = f"{email.subject} {email.body_snippet}".lower()
+        return any(phrase in text for phrase in self.PHRASES)
+
+
+class CommercialAdRule(HeuristicRule):
+    """Promotional / marketing copy → candidate for deletion.
+
+    Real hiring threads (candidature, entretien, recruteur, CV) are excluded
+    so Applications is not starved of genuine applications.
+    """
+
+    PHRASES = frozenset({
+        "publicité",
+        "advertisement",
+        "sponsored",
+        "code promo",
+        "promotion",
+        "promotional",
+        "% de réduction",
+        "soldes",
+        "limited time",
+        "flash sale",
+    })
+    MARKETING_LOCAL_MARKERS = (
+        "newsletter",
+        "noreply",
+        "no-reply",
+        "no_reply",
+        "marketing",
+        "promo",
+        "mailer",
+        "notifications",
+    )
+    _JOB_RE = re.compile(
+        r"\b(candidature|entretien|recruteur|curriculum|cv)\b",
+        re.IGNORECASE,
+    )
+
+    @property
+    def rule_name(self) -> str:
+        return "commercial_ad"
+
+    def matches(self, email: EmailFilterInput) -> bool:
+        text = f"{email.subject} {email.body_snippet}"
+        if self._JOB_RE.search(text):
+            return False
+        lowered = text.lower()
+        if any(phrase in lowered for phrase in self.PHRASES):
+            return True
+        local = email.get_local_part() or ""
+        return any(marker in local for marker in self.MARKETING_LOCAL_MARKERS)
+
+
 def default_protection_rules() -> list[HeuristicRule]:
     """Liste par défaut des règles de protection (ordre d'évaluation)."""
     return [
@@ -124,4 +210,12 @@ def default_protection_rules() -> list[HeuristicRule]:
         ThreadSizeRule(),
         InvoiceKeywordRule(),
         GovernmentMilitaryDomainRule(),
+    ]
+
+
+def default_candidate_deletion_rules() -> list[HeuristicRule]:
+    """Bulk mail that should skip the LLM and go to trash (unless protected)."""
+    return [
+        NewsletterRule(),
+        CommercialAdRule(),
     ]

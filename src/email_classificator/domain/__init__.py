@@ -12,6 +12,27 @@ from email_classificator.domain.interfaces import (
     EmailRepository,
     LabelManager,
 )
+from email_classificator.domain.heuristic_models import (
+    EmailFilterInput,
+    FilterStatus,
+    HeuristicFilterResult,
+)
+from email_classificator.domain.heuristic_rules import (
+    AttachmentRule,
+    CommercialAdRule,
+    GovernmentMilitaryDomainRule,
+    HeuristicRule,
+    InvoiceKeywordRule,
+    NewsletterRule,
+    ThreadSizeRule,
+    default_candidate_deletion_rules,
+    default_protection_rules,
+)
+from email_classificator.domain.deletion_guardian import (
+    DeletionGuardianInput,
+    FinalAction,
+    is_critical_category,
+)
 
 __all__ = [
     "Action",
@@ -22,4 +43,19 @@ __all__ = [
     "EmailClassifier",
     "EmailRepository",
     "LabelManager",
+    "EmailFilterInput",
+    "FilterStatus",
+    "HeuristicFilterResult",
+    "AttachmentRule",
+    "CommercialAdRule",
+    "GovernmentMilitaryDomainRule",
+    "HeuristicRule",
+    "InvoiceKeywordRule",
+    "NewsletterRule",
+    "ThreadSizeRule",
+    "default_candidate_deletion_rules",
+    "default_protection_rules",
+    "DeletionGuardianInput",
+    "FinalAction",
+    "is_critical_category",
 ]
