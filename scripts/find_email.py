@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Script pour trouver un email par nom de pièce jointe."""
+"""Personal Gmail search helper — not a product command.
+
+This script is not installed as a console entry point and is not part of
+email-classificator. It hardcodes a search term for local debugging.
+Do not treat it as supported public API.
+"""
 
 import base64
 from googleapiclient.discovery import build
