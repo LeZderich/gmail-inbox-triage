@@ -142,4 +142,5 @@ def to_classification_result(agent_result: AgentClassificationResult) -> Classif
         action=action,
         category=category,
         reason=agent_result.reason,
+        confidence=agent_result.confidence,
     )

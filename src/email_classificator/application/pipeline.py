@@ -181,7 +181,7 @@ class EmailProcessingPipeline:
                 cr = self._classifier.classify(full_email)
                 action_str = "delete" if cr.action == Action.TRASH else "keep"
                 category_str = cr.category.full_name() if cr.category else None
-                confidence = getattr(cr, "confidence", 0.5)
+                confidence = cr.confidence
                 logger.info(
                     "AI_CLASSIFICATION | email_id=%s | action=%s | category=%s | confidence=%s",
                     email_id,

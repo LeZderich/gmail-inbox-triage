@@ -84,3 +84,4 @@ class ClassificationResult:
     action: Action
     category: Optional[Category] = None
     reason: str = ""
+    confidence: float = 0.5

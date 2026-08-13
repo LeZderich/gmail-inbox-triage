@@ -53,6 +53,16 @@ def test_to_classification_result_maps_facture_subcategory():
     assert mapped.category.full_name() == "Invoices/Amazon"
 
 
+def test_to_classification_result_maps_confidence():
+    result = parse_model_output(
+        '{"category": "Invoices", "action": "keep", "confidence": 0.87, "reason": "invoice"}',
+        has_attachment=False,
+        sender="billing@amazon.fr",
+    )
+    mapped = to_classification_result(result)
+    assert mapped.confidence == 0.87
+
+
 def test_factory_lmstudio():
     classifier = build_email_classifier("lmstudio")
     assert isinstance(classifier, LmStudioEmailClassifier)
