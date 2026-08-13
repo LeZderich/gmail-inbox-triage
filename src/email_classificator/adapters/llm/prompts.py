@@ -15,8 +15,13 @@ CATÉGORIES AUTORISÉES (les seules à utiliser, rien d'autre) :
 - Hosting : UNIQUEMENT si l'expéditeur (From) est @example-host.com ou domaine example-host.
 - Work : UNIQUEMENT si l'expéditeur ou le contenu concerne Work.
 - Invoices : avec sous-catégorie = nom de l'entreprise si pertinent (ex. Amazon, SFR).
+- Applications : UNIQUEMENT un vrai fil de recrutement (candidature envoyée, réponse recruteur, convocation entretien, suivi de dossier). INTERDIT pour newsletters, alertes d'emploi LinkedIn/Indeed, pubs "recrutement", marketing.
 
-SI L'EMAIL NE CORRESPOND À AUCUNE DE CES CATÉGORIES (newsletters, pubs, promos, notifications, etc.) : réponds avec action "delete" et category null. Ne crée pas d'autres catégories.
+NEWSLETTERS, PUBLICITÉS, PROMOS, MAILINGS (unsubscribe, "ne plus recevoir", code promo, soldes) :
+- action "delete", category null, confidence >= 0.9.
+- Ne JAMAIS les ranger dans Applications ni dans une autre catégorie.
+
+SI L'EMAIL NE CORRESPOND À AUCUNE DE CES CATÉGORIES : action "delete" et category null. Ne crée pas d'autres catégories.
 
 FORMAT DE RÉPONSE — uniquement ce JSON, rien d'autre :
 {{
@@ -27,7 +32,8 @@ FORMAT DE RÉPONSE — uniquement ce JSON, rien d'autre :
   "reason": "courte justification en une phrase"
 }}
 
-Exemple : {{"category": "Invoices", "subcategory": "Électricité", "action": "keep", "confidence": 0.95, "reason": "Facture fournisseur à conserver."}}
+Exemple keep : {{"category": "Invoices", "subcategory": "Électricité", "action": "keep", "confidence": 0.95, "reason": "Facture fournisseur à conserver."}}
+Exemple delete : {{"category": null, "subcategory": null, "action": "delete", "confidence": 0.96, "reason": "Newsletter commerciale."}}
 
 Email à classifier (expéditeur + sujet + extrait) :
 ---
@@ -50,8 +56,13 @@ ALLOWED CATEGORIES (use ONLY these, no others):
 - Hosting: ONLY if sender (From) is @example-host.com or example-host domain.
 - Work: ONLY if sender or content relates to Work.
 - Invoices: use subcategory = company name when relevant (e.g. Amazon, SFR).
+- Applications: ONLY a real hiring thread (application sent, recruiter reply, interview invite, hiring follow-up). FORBIDDEN for newsletters, LinkedIn/Indeed job alerts, recruiting ads, marketing.
 
-IF THE EMAIL MATCHES NONE OF THESE (newsletters, ads, promos, notifications, etc.): respond with action "delete" and category null. Do not create any other categories.
+NEWSLETTERS, ADS, PROMOS, MAILING LISTS (unsubscribe, "view in browser", promo code, sale):
+- action "delete", category null, confidence >= 0.9.
+- NEVER put them in Applications or any other category.
+
+IF THE EMAIL MATCHES NONE OF THESE: action "delete" and category null. Do not create any other categories.
 
 RESPONSE FORMAT — only this JSON, nothing else:
 {{
@@ -62,7 +73,8 @@ RESPONSE FORMAT — only this JSON, nothing else:
   "reason": "short one-sentence justification"
 }}
 
-Example: {{"category": "Invoices", "subcategory": "Utilities", "action": "keep", "confidence": 0.95, "reason": "Utility bill to keep."}}
+Keep example: {{"category": "Invoices", "subcategory": "Utilities", "action": "keep", "confidence": 0.95, "reason": "Utility bill to keep."}}
+Delete example: {{"category": null, "subcategory": null, "action": "delete", "confidence": 0.96, "reason": "Marketing newsletter."}}
 
 Email to classify (sender + subject + snippet):
 ---
