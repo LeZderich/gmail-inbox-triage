@@ -4,9 +4,11 @@ import pytest
 from email_classificator.domain import (
     EmailFilterInput,
     AttachmentRule,
+    CommercialAdRule,
     ThreadSizeRule,
     InvoiceKeywordRule,
     GovernmentMilitaryDomainRule,
+    NewsletterRule,
 )
 
 
@@ -53,3 +55,22 @@ def test_government_military_domain_rule():
     assert r.matches(EmailFilterInput(email_id="5", sender_email="user@mail.mil")) is True
     assert r.matches(EmailFilterInput(email_id="6", sender_domain="gmail.com")) is False
     assert r.matches(EmailFilterInput(email_id="7", sender_domain="outlook.com")) is False
+
+
+def test_newsletter_rule_headers():
+    r = NewsletterRule()
+    assert r.matches(EmailFilterInput(email_id="1", has_list_unsubscribe=True)) is True
+    assert r.matches(EmailFilterInput(email_id="2", has_list_id=True)) is True
+    assert r.matches(EmailFilterInput(email_id="3", precedence="bulk")) is True
+    assert r.matches(EmailFilterInput(email_id="4", subject="Weekly newsletter")) is True
+    assert r.matches(EmailFilterInput(email_id="5", subject="Salut, on se voit demain ?")) is False
+
+
+def test_commercial_ad_rule_promo_not_job_application():
+    r = CommercialAdRule()
+    assert r.matches(EmailFilterInput(email_id="1", subject="Code promo -50%")) is True
+    assert r.matches(EmailFilterInput(email_id="2", sender_email="marketing@shop.com")) is True
+    assert r.matches(
+        EmailFilterInput(email_id="3", subject="Votre candidature — convocation entretien")
+    ) is False
+    assert r.matches(EmailFilterInput(email_id="4", subject="Salut, on se voit demain ?")) is False

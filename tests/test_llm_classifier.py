@@ -11,6 +11,7 @@ from email_classificator.adapters.llm.postprocess import (
     parse_model_output,
     to_classification_result,
 )
+from email_classificator.adapters.llm.prompts import build_prompt
 from email_classificator.adapters.lmstudio.classifier import LmStudioClassifier, LmStudioEmailClassifier
 from email_classificator.adapters.ollama.classifier import OllamaEmailClassifier
 from email_classificator.domain.models import Action, Email
@@ -148,3 +149,10 @@ def test_lmstudio_email_classifier_port():
     assert mapped.action == Action.KEEP
     assert mapped.category is not None
     assert mapped.category.name == "Work"
+
+
+def test_classifier_prompt_rejects_marketing_as_candidatures():
+    prompt = build_prompt("From: x\nSubject: y\nSnippet: z", False, "fr")
+    assert "Applications : UNIQUEMENT un vrai fil de recrutement" in prompt
+    assert "NEWSLETTERS, PUBLICITÉS" in prompt
+    assert "category null" in prompt

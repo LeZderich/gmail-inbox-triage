@@ -51,13 +51,25 @@ def test_needs_ai_when_no_rule_matches():
         email_id="e5",
         has_attachments=False,
         thread_message_count=1,
-        subject="Newsletter",
+        subject="Salut, on se voit demain ?",
         body_snippet="Hello",
-        sender_domain="newsletter.com",
+        sender_domain="gmail.com",
     )
     result = agent.evaluate(email)
     assert result.status == FilterStatus.NEEDS_AI
     assert result.matched_rules == []
+
+
+def test_default_newsletter_is_candidate_for_deletion():
+    agent = HeuristicFilterAgent()
+    email = EmailFilterInput(
+        email_id="e-news",
+        subject="Weekly newsletter",
+        sender_email="news@shop.com",
+    )
+    result = agent.evaluate(email)
+    assert result.status == FilterStatus.CANDIDATE_FOR_DELETION
+    assert "newsletter" in result.matched_rules
 
 
 def test_output_format():
@@ -110,6 +122,18 @@ def test_protection_overrides_candidate():
     result = agent.evaluate(email)
     assert result.status == FilterStatus.PROTECTED
     assert "has_attachments" in result.matched_rules
+
+
+def test_invoice_with_list_unsubscribe_stays_protected():
+    agent = HeuristicFilterAgent()
+    email = EmailFilterInput(
+        email_id="e-invoice",
+        subject="Votre facture n°12",
+        has_list_unsubscribe=True,
+    )
+    result = agent.evaluate(email)
+    assert result.status == FilterStatus.PROTECTED
+    assert "invoice_receipt_keywords" in result.matched_rules
 
 
 def test_add_rule_extensibility():
