@@ -8,13 +8,15 @@ The CLI processes the inbox in batches until there are no more matching messages
 
 ```
 Inbox batch
-    → Heuristic filter (protect attachments, invoices, gov/military domains, threads)
-    → Local LLM classification (LM Studio or Ollama)
+    → Heuristic filter (protect invoices/attachments; trash newsletters/ads)
+    → Local LLM classification (LM Studio or Ollama) when still unsure
     → Deletion guardian (blocks unsafe trash)
     → Label + archive out of Inbox if the category is allowed, otherwise move to Gmail Trash
 ```
 
-An email is **kept** only when it maps to one of the fixed categories below (including `Invoices/<company>`). Those messages get the category label and are **archived** (Gmail removes `INBOX` / “Boîte de réception”). Newsletters, ads, notifications, and anything else go to Trash.
+An email is **kept** only when it maps to one of the fixed categories below (including `Invoices/<company>`). Those messages get the category label and are **archived** (Gmail removes `INBOX` / “Boîte de réception”).
+
+Newsletters and commercial ads are detected from Gmail bulk headers (`List-Unsubscribe`, `List-Id`, `Precedence`) and marketing copy, then sent to Trash **without** calling the LLM. `Applications` is only for a real hiring thread, not job alerts or recruiting ads.
 
 ### Allowed Gmail labels
 
