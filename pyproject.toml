@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "email-classificator-ai"
+version = "0.1.0"
+description = "One-shot Gmail triage and cleanup with local Ollama classification"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Dev" }]
+dependencies = [
+    "google-auth>=2.23",
+    "google-auth-oauthlib>=1.1",
+    "google-auth-httplib2>=0.1",
+    "google-api-python-client>=2.100",
+    "httpx>=0.25",
+    "python-dotenv>=1.0",
+    "pydantic>=2.0",
+]
+
+[project.scripts]
+email-classificator = "email_classificator.main:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.21",
+]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src"]
