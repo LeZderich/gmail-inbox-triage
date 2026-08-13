@@ -137,11 +137,11 @@ Copy `.env.example` to `.env`. Variables that the code actually reads:
 | `LMSTUDIO_MODEL` | `qwen/qwen3-14b` | Model id from `lms ls` / `/v1/models` |
 | `LMSTUDIO_TIMEOUT` | `120` | Request timeout (seconds) |
 | `LMSTUDIO_API_KEY` | `lm-studio` | Dummy key; LM Studio accepts any value |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API (`CLASSIFIER_PROVIDER=ollama`) |
-| `OLLAMA_MODEL` | `mistral` | Model name (`ollama pull …`) |
-| `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds) |
-| `EMAIL_CLASSIFIER_OLLAMA_RETRY_COUNT` | `3` | Retries after the first attempt (both providers) |
-| `EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS` | `2` | Delay between retries |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API (`CLASSIFIER_PROVIDER=ollama`). Wins over `EMAIL_CLASSIFIER_OLLAMA_BASE_URL`. |
+| `OLLAMA_MODEL` | `mistral` | Model name (`ollama pull …`). Wins over `EMAIL_CLASSIFIER_OLLAMA_MODEL`. |
+| `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds). Wins over `EMAIL_CLASSIFIER_OLLAMA_TIMEOUT_SECONDS`. |
+| `EMAIL_CLASSIFIER_OLLAMA_RETRY_COUNT` | `3` | Retries after the first attempt (both providers; historical name) |
+| `EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS` | `2` | Delay between retries (both providers; historical name) |
 | `EMAIL_CLASSIFIER_PROMPT_LANGUAGE` | `fr` | `fr` or `en` classifier prompt |
 | `PIPELINE_DRY_RUN` | `false` | Same as `--dry-run` |
 | `PIPELINE_CHECKPOINT_PATH` | `.checkpoint.json` | Checkpoint file |
@@ -155,19 +155,21 @@ To change categories, edit `FIXED_CATEGORIES` in `src/email_classificator/config
 
 ```
 src/email_classificator/
-  main.py                 CLI entry point
+  main.py                 CLI entry point (parse, compose, run)
   config/settings.py      Env + fixed categories
   domain/                 Models, ports, heuristic rules, guardian models
-  application/            Pipeline + heuristic / deletion-guardian agents
+  application/            Pipeline, agents, build_heuristic_filter()
   adapters/
     gmail/                OAuth, repository, label manager
     llm/                  Shared prompts, JSON parse, provider factory
     lmstudio/             LM Studio (OpenAI-compatible) classifier
     ollama/               Ollama classifier
-tests/                    Heuristic filter, guardian, LLM helpers
+tests/                    Heuristic filter, guardian, pipeline, LLM helpers
 ```
 
 Hexagonal layout: domain ports (`EmailRepository`, `EmailClassifier`, `LabelManager`) with Gmail, LM Studio, and Ollama adapters. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the live pipeline, ports, and how to add a heuristic or LLM backend.
+
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## Tests
 
@@ -179,4 +181,4 @@ Coverage is focused on the heuristic filter, protection rules, deletion guardian
 
 ## License
 
-MIT (see `pyproject.toml`).
+MIT. See [LICENSE](LICENSE).

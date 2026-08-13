@@ -25,7 +25,7 @@ Hexagonal layout: the application layer depends on ports in `domain/interfaces.p
 | `EmailClassifier` | `domain/interfaces.py` | Decide KEEP/TRASH and an optional category |
 | `LabelManager` | `domain/interfaces.py` | Ensure a fixed label exists, apply it, then archive (remove `INBOX`) |
 
-Composition root: `main.py` parses the CLI, loads settings, builds adapters and agents, and runs the pipeline.
+Composition root: `main.py` parses the CLI, loads settings, builds adapters and agents, and runs the pipeline. Heuristic lists are wired by `application/factory.py` (`build_heuristic_filter()`). The LLM backend is wired by `adapters/llm/factory.py` (`build_email_classifier()`).
 
 ## Processing one message
 

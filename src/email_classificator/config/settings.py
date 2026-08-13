@@ -44,6 +44,7 @@ def get_settings() -> "Settings":
         google_credentials_path=os.getenv("GOOGLE_CREDENTIALS_PATH", "credentials.json"),
         google_token_path=os.getenv("GOOGLE_TOKEN_PATH", "token.json"),
         classifier_provider=os.getenv("CLASSIFIER_PROVIDER", "lmstudio").strip().lower(),
+        # Short OLLAMA_* names win; EMAIL_CLASSIFIER_OLLAMA_* are deprecated aliases.
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", os.getenv("EMAIL_CLASSIFIER_OLLAMA_BASE_URL", "http://localhost:11434")),
         ollama_model=os.getenv("OLLAMA_MODEL", os.getenv("EMAIL_CLASSIFIER_OLLAMA_MODEL", "mistral")),
         ollama_timeout=_env_int("OLLAMA_TIMEOUT", os.getenv("EMAIL_CLASSIFIER_OLLAMA_TIMEOUT_SECONDS", "120")),
@@ -51,6 +52,7 @@ def get_settings() -> "Settings":
         lmstudio_model=os.getenv("LMSTUDIO_MODEL", DEFAULT_LMSTUDIO_MODEL),
         lmstudio_timeout=_env_int("LMSTUDIO_TIMEOUT", "120"),
         lmstudio_api_key=os.getenv("LMSTUDIO_API_KEY", "lm-studio"),
+        # Historical OLLAMA_* names; used by both LM Studio and Ollama adapters.
         classifier_retry_count=_env_int("EMAIL_CLASSIFIER_OLLAMA_RETRY_COUNT", "3"),
         classifier_retry_delay_seconds=_env_float("EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS", "2"),
         classifier_prompt_language=prompt_language if prompt_language in ("fr", "en") else "fr",
