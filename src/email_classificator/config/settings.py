@@ -55,7 +55,6 @@ def get_settings() -> "Settings":
         classifier_retry_delay_seconds=_env_float("EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS", "2"),
         classifier_prompt_language=prompt_language if prompt_language in ("fr", "en") else "fr",
         batch_size=_env_int("BATCH_SIZE", "50"),
-        max_emails=_env_int("MAX_EMAILS", "50000"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
     )
 
@@ -111,7 +110,6 @@ class Settings:
         classifier_retry_delay_seconds: float,
         classifier_prompt_language: str,
         batch_size: int,
-        max_emails: int,
         log_level: str,
     ):
         self.google_credentials_path = Path(google_credentials_path)
@@ -128,5 +126,4 @@ class Settings:
         self.classifier_retry_delay_seconds = classifier_retry_delay_seconds
         self.classifier_prompt_language = classifier_prompt_language
         self.batch_size = batch_size
-        self.max_emails = max_emails
         self.log_level = log_level
