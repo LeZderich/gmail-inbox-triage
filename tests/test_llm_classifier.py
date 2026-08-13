@@ -4,16 +4,17 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from email_classificator.adapters.llm.factory import build_email_classifier
-from email_classificator.adapters.llm.models import AgentAction
-from email_classificator.adapters.llm.postprocess import (
+from gmail_inbox_triage.adapters.llm.factory import build_email_classifier
+from gmail_inbox_triage.adapters.llm.models import AgentAction
+from gmail_inbox_triage.adapters.llm.postprocess import (
     extract_json,
     parse_model_output,
     to_classification_result,
 )
-from email_classificator.adapters.lmstudio.classifier import LmStudioClassifier, LmStudioEmailClassifier
-from email_classificator.adapters.ollama.classifier import OllamaEmailClassifier
-from email_classificator.domain.models import Action, Email
+from gmail_inbox_triage.adapters.llm.prompts import build_prompt
+from gmail_inbox_triage.adapters.lmstudio.classifier import LmStudioClassifier, LmStudioEmailClassifier
+from gmail_inbox_triage.adapters.ollama.classifier import OllamaEmailClassifier
+from gmail_inbox_triage.domain.models import Action, Email
 
 
 def test_extract_json_strips_think_tags_and_markdown():
@@ -40,16 +41,26 @@ def test_parse_model_output_rejects_hosting_from_wrong_sender():
     assert result.category == "Uncategorized"
 
 
-def test_to_classification_result_maps_facture_subcategory():
+def test_to_classification_result_maps_invoice_subcategory():
     result = parse_model_output(
-        '{"category": "Invoices", "subcategory": "Amazon", "action": "keep", "confidence": 0.95, "reason": "invoice"}',
+        '{"category": "Invoices", "subcategory": "Acme", "action": "keep", "confidence": 0.95, "reason": "invoice"}',
         has_attachment=False,
-        sender="billing@amazon.fr",
+        sender="billing@acme.example",
     )
     mapped = to_classification_result(result)
     assert mapped.action == Action.KEEP
     assert mapped.category is not None
-    assert mapped.category.full_name() == "Invoices/Amazon"
+    assert mapped.category.full_name() == "Invoices/Acme"
+
+
+def test_to_classification_result_maps_confidence():
+    result = parse_model_output(
+        '{"category": "Invoices", "action": "keep", "confidence": 0.87, "reason": "invoice"}',
+        has_attachment=False,
+        sender="billing@acme.example",
+    )
+    mapped = to_classification_result(result)
+    assert mapped.confidence == 0.87
 
 
 def test_factory_lmstudio():
@@ -91,7 +102,7 @@ def test_lmstudio_chat_completions_roundtrip():
     mock_client.post.return_value = response
 
     with patch(
-        "email_classificator.adapters.lmstudio.classifier.httpx.Client",
+        "gmail_inbox_triage.adapters.lmstudio.classifier.httpx.Client",
         return_value=mock_client,
     ):
         agent = LmStudioClassifier(retry_count=0, model="qwen/qwen3-14b")
@@ -115,7 +126,7 @@ def test_lmstudio_email_classifier_port():
         "choices": [
             {
                 "message": {
-                    "content": '{"category": "Work", "action": "keep", "confidence": 0.9, "reason": "example-work"}'
+                    "content": '{"category": "Work", "action": "keep", "confidence": 0.9, "reason": "work"}'
                 }
             }
         ]
@@ -132,19 +143,26 @@ def test_lmstudio_email_classifier_port():
     email = Email(
         id="1",
         thread_id="t1",
-        subject="Work convocation",
+        subject="Work meeting",
         sender="info@example-work.com",
         date="",
-        snippet="Votre rendez-vous Work",
+        snippet="Your Work appointment",
         body_plain="",
         has_attachments=False,
         label_ids=(),
     )
     with patch(
-        "email_classificator.adapters.lmstudio.classifier.httpx.Client",
+        "gmail_inbox_triage.adapters.lmstudio.classifier.httpx.Client",
         return_value=mock_client,
     ):
         mapped = LmStudioEmailClassifier(retry_count=0).classify(email)
     assert mapped.action == Action.KEEP
     assert mapped.category is not None
     assert mapped.category.name == "Work"
+
+
+def test_classifier_prompt_rejects_marketing_as_applications():
+    prompt = build_prompt("From: x\nSubject: y\nSnippet: z", False, "fr")
+    assert "Applications : UNIQUEMENT un vrai fil de recrutement" in prompt
+    assert "NEWSLETTERS, PUBLICITÉS" in prompt
+    assert "category null" in prompt

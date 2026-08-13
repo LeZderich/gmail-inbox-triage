@@ -1,4 +1,4 @@
-# Email Classificator AI
+# Gmail Inbox Triage
 
 One-shot Gmail inbox triage: classify mail with a **local LLM** (LM Studio by default, Ollama optional), apply a small set of Gmail labels, and move everything else to **Trash** (never permanently deleted).
 
@@ -8,26 +8,43 @@ The CLI processes the inbox in batches until there are no more matching messages
 
 ```
 Inbox batch
-    → Heuristic filter (protect attachments, invoices, gov/military domains, threads)
-    → Local LLM classification (LM Studio or Ollama)
+    → Heuristic filter (protect invoices/attachments; trash newsletters/ads)
+    → Local LLM classification (LM Studio or Ollama) when still unsure
     → Deletion guardian (blocks unsafe trash)
     → Label + archive out of Inbox if the category is allowed, otherwise move to Gmail Trash
 ```
 
-An email is **kept** only when it maps to one of the fixed categories below (including `Invoices/<company>`). Those messages get the category label and are **archived** (Gmail removes `INBOX` / “Boîte de réception”). Newsletters, ads, notifications, and anything else go to Trash.
+An email is **kept** only when it maps to a name in `FIXED_CATEGORIES` (including `Parent/child` when the parent is listed). Those messages get the category label and are **archived** (Gmail removes `INBOX`).
 
-### Allowed Gmail labels
+Newsletters and commercial ads are detected from Gmail bulk headers (`List-Unsubscribe`, `List-Id`, `Precedence`) and marketing copy, then sent to Trash **without** calling the LLM. `Applications` is only for a real hiring thread, not job alerts or recruiting ads.
+
+The defaults below are **examples** for a public repo. Set `FIXED_CATEGORIES` in `.env` (comma-separated) for your own mailbox and do not commit that file.
+
+### Example Gmail labels
 
 | Label | Notes |
 | --- | --- |
-| `Government` | Critical — never intended for deletion |
-| `Applications` | Critical |
-| `Invoices` | Always kept; sub-labels such as `Invoices/Amazon` |
-| `Hosting` | Only if the sender is Hosting |
-| `Work` | Only if the sender/content matches Work |
+| `Invoices` | Always kept; sub-labels such as `Invoices/Acme` |
+| `Applications` | Critical — real hiring threads only |
+| `Government` | Critical |
+| `Hosting` | Only if the sender matches `DOMAIN_STRICT_CATEGORIES` |
+| `Work` | Only if the sender matches `DOMAIN_STRICT_CATEGORIES` |
 | `Finance` | Critical |
 
 There is no dynamic category creation. Unknown categories are treated as trash.
+
+### Domain-strict categories
+
+`DOMAIN_STRICT_CATEGORIES` in `src/gmail_inbox_triage/config/settings.py` maps a keep-list label to a **substring** that must appear in the sender address (case-insensitive). After the LLM returns that category, postprocess keeps it only when the substring matches; otherwise the label becomes `Uncategorized` (and is then trashed by the unallowed-label gate unless you also keep that name).
+
+Public defaults are placeholders only:
+
+| Category | Required sender substring |
+| --- | --- |
+| `Hosting` | `example-host` |
+| `Work` | `example-work` |
+
+Edit the dict locally for your organizations (for example `"Hosting": "your-host.com"`). This is **not** an env var — do not commit personal domains.
 
 ### Safety
 
@@ -35,6 +52,7 @@ There is no dynamic category creation. Unknown categories are treated as trash.
 - **`--dry-run`** logs decisions without labeling or trashing.
 - Heuristic rules mark mail as protected when it has attachments, invoice/receipt keywords, a government/military sender domain, or a multi-message thread.
 - The deletion guardian refuses trash unless action is `delete`, confidence ≥ 0.9, status is not protected, there are no attachments, the thread has a single message, and the category is not critical.
+- After the guardian, an **unallowed label is an independent trash gate**. If the suggested label is not in `FIXED_CATEGORIES` (and is not `Parent/child` of a fixed parent), the message is trashed even when the guardian said archive. Logs use `reason=guardian` or `reason=unallowed_label` (or the heuristic rule name for bulk mail).
 - Invalid or empty model JSON defaults to **keep**.
 
 Always run `--dry-run` first on a real mailbox.
@@ -47,18 +65,7 @@ Always run `--dry-run` first on a real mailbox.
 
 ### Default model (LM Studio)
 
-Installed models were scanned on this machine. **`qwen/qwen3-14b`** is the default:
-
-| Model | Why not default |
-| --- | --- |
-| **qwen/qwen3-14b** (14B, 8-bit, instruct) | **Chosen** — official Qwen3 instruct, tool-use trained, highest-quality quantization for JSON |
-| qwen3.6-35b-a3b | Newer MoE, faster, but 3-bit |
-| prism-ml/bonsai-27b | 27B but 2-bit (too lossy for reliable labels) |
-| qwen3.5-4b-mlx | Too small for this task |
-| deepseek-coder / qwen2.5-coder | Coder/base models, not classifiers |
-| nomic-embed | Embedding model |
-
-Override with `LMSTUDIO_MODEL` if you prefer another id from `lms ls`.
+Default model id is **`qwen/qwen3-14b`**. Override with `LMSTUDIO_MODEL` if you prefer another id from `lms ls`.
 
 ## Setup
 
@@ -104,17 +111,17 @@ The first run opens a browser for consent and writes `token.json`. Both files ar
 
 ```bash
 # Preview only — no labels, no trash
-email-classificator --dry-run
+gmail-inbox-triage --dry-run
 
 # Same via module
-python -m email_classificator.main --dry-run
+python -m gmail_inbox_triage.main --dry-run
 
 # Real run (inbox → labels / trash)
-email-classificator
+gmail-inbox-triage
 
 # Extra options
-email-classificator --dry-run --no-checkpoint
-email-classificator --checkpoint-path .checkpoint.json --log-level DEBUG
+gmail-inbox-triage --dry-run --no-checkpoint
+gmail-inbox-triage --checkpoint-path .checkpoint.json --log-level DEBUG
 ```
 
 Progress is written to `.checkpoint.json` after each batch (`fetched`, `protected`, `needs_ai`, `trashed`, `labeled`). That file is for audit; a new run starts from the current inbox rather than replaying the checkpoint.
@@ -137,34 +144,37 @@ Copy `.env.example` to `.env`. Variables that the code actually reads:
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API (`CLASSIFIER_PROVIDER=ollama`) |
 | `OLLAMA_MODEL` | `mistral` | Model name (`ollama pull …`) |
 | `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds) |
-| `EMAIL_CLASSIFIER_OLLAMA_RETRY_COUNT` | `3` | Retries after the first attempt (both providers) |
-| `EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS` | `2` | Delay between retries |
-| `EMAIL_CLASSIFIER_PROMPT_LANGUAGE` | `fr` | `fr` or `en` classifier prompt |
+| `CLASSIFIER_RETRY_COUNT` | `3` | Retries after the first attempt (both providers) |
+| `CLASSIFIER_RETRY_DELAY_SECONDS` | `2` | Delay between retries (both providers) |
+| `CLASSIFIER_PROMPT_LANGUAGE` | `fr` | `fr` or `en` classifier prompt |
 | `PIPELINE_DRY_RUN` | `false` | Same as `--dry-run` |
 | `PIPELINE_CHECKPOINT_PATH` | `.checkpoint.json` | Checkpoint file |
 | `PIPELINE_BATCH_SIZE` | `50` | Messages per Gmail page |
 | `PIPELINE_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
 | `PIPELINE_INBOX_QUERY` | `in:inbox -in:trash` | Gmail search query |
+| `FIXED_CATEGORIES` | `Invoices,Applications,Government,Hosting,Work,Finance` | Comma-separated keep-list. Put personal labels here in `.env`, not in git. |
 
-To change categories, edit `FIXED_CATEGORIES` in `src/email_classificator/config/settings.py` (and keep `CRITICAL_CATEGORIES` in `domain/deletion_guardian.py` in sync).
+`DOMAIN_STRICT_CATEGORIES` is **not** read from the environment. Configure it in `config/settings.py` (see [Domain-strict categories](#domain-strict-categories)).
 
 ## Project layout
 
 ```
-src/email_classificator/
-  main.py                 CLI entry point
+src/gmail_inbox_triage/
+  main.py                 CLI entry point (parse, compose, run)
   config/settings.py      Env + fixed categories
   domain/                 Models, ports, heuristic rules, guardian models
-  application/            Pipeline + heuristic / deletion-guardian agents
+  application/            Pipeline, agents, build_heuristic_filter()
   adapters/
     gmail/                OAuth, repository, label manager
     llm/                  Shared prompts, JSON parse, provider factory
     lmstudio/             LM Studio (OpenAI-compatible) classifier
     ollama/               Ollama classifier
-tests/                    Heuristic filter, guardian, LLM helpers
+tests/                    Heuristic filter, guardian, pipeline, LLM helpers
 ```
 
-Hexagonal layout: domain ports (`EmailRepository`, `EmailClassifier`, `LabelManager`) with Gmail, LM Studio, and Ollama adapters.
+Hexagonal layout: domain ports (`EmailRepository`, `EmailClassifier`, `LabelManager`) with Gmail, LM Studio, and Ollama adapters. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the live pipeline, ports, and how to add a heuristic or LLM backend.
+
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## Tests
 
@@ -176,4 +186,4 @@ Coverage is focused on the heuristic filter, protection rules, deletion guardian
 
 ## License
 
-MIT (see `pyproject.toml`).
+MIT. See [LICENSE](LICENSE).

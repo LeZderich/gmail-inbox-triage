@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from email_classificator.application.pipeline import EmailProcessingPipeline
+from gmail_inbox_triage.application.pipeline import EmailProcessingPipeline
 
 
 def _pipeline(*, dry_run: bool = False) -> tuple[EmailProcessingPipeline, MagicMock]:

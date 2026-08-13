@@ -1,13 +1,12 @@
-"""Tests du DeletionGuardianAgent (déterministe, sans IA)."""
+"""Tests for DeletionGuardianAgent (deterministic, no AI)."""
 
-import pytest
-from email_classificator.domain import (
+from gmail_inbox_triage.domain import (
     DeletionGuardianInput,
     FinalAction,
     FilterStatus,
     is_critical_category,
 )
-from email_classificator.application import DeletionGuardianAgent
+from gmail_inbox_triage.application import DeletionGuardianAgent
 
 
 def _input(
@@ -30,7 +29,7 @@ def _input(
     )
 
 
-# --- Corbeille autorisée : toutes les conditions remplies ---
+# --- Trash allowed: all conditions met ---
 
 
 def test_trash_allowed_when_all_conditions_met():
@@ -50,7 +49,7 @@ def test_trash_allowed_when_all_conditions_met():
 
 
 def test_trash_allowed_with_candidate_for_deletion_status():
-    """status peut être candidate_for_deletion (pas protected)."""
+    """status may be candidate_for_deletion (not protected)."""
     agent = DeletionGuardianAgent()
     inp = _input(status=FilterStatus.CANDIDATE_FOR_DELETION, confidence=0.9)
     result = agent.evaluate(inp)
@@ -65,7 +64,7 @@ def test_trash_confidence_exactly_threshold():
     assert result.final_action == FinalAction.TRASH
 
 
-# --- Blocage : chaque critère isolé ---
+# --- Block: each criterion in isolation ---
 
 
 def test_block_action_not_delete():
@@ -119,7 +118,7 @@ def test_block_critical_category():
 
 def test_block_critical_category_sublabel():
     agent = DeletionGuardianAgent()
-    inp = _input(category="Invoices/Amazon")
+    inp = _input(category="Invoices/Acme")
     result = agent.evaluate(inp)
     assert result.final_action == FinalAction.ARCHIVE
     assert any("critical" in r for r in result.block_reasons)
@@ -144,7 +143,7 @@ def test_archive_suggested_label_guardian_default_when_no_category():
     assert result.suggested_label == "Guardian-Archived"
 
 
-# --- is_critical_category (domaine) ---
+# --- is_critical_category (domain) ---
 
 
 def test_is_critical_category_exact():
@@ -154,8 +153,8 @@ def test_is_critical_category_exact():
 
 
 def test_is_critical_category_sublabel():
-    assert is_critical_category("Invoices/Amazon") is True
-    assert is_critical_category("Invoices/EDF") is True
+    assert is_critical_category("Invoices/Acme") is True
+    assert is_critical_category("Invoices/Utilities") is True
 
 
 def test_is_critical_category_non_critical():
@@ -171,7 +170,7 @@ def test_is_critical_category_custom_set():
     assert is_critical_category("Invoices", critical_categories=custom) is False
 
 
-# --- Seuil configurable ---
+# --- Configurable threshold ---
 
 
 def test_custom_confidence_threshold():
@@ -189,7 +188,7 @@ def test_custom_confidence_threshold_blocks():
     assert any("confidence" in r for r in result.block_reasons)
 
 
-# --- Cumul de raisons ---
+# --- Multiple block reasons ---
 
 
 def test_multiple_block_reasons():
