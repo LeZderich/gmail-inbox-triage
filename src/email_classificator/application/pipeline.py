@@ -13,7 +13,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
-from email_classificator.domain.deletion_guardian import DeletionGuardianInput
+from email_classificator.domain.deletion_guardian import DeletionGuardianInput, FinalAction
 from email_classificator.domain.heuristic_models import (
     EmailFilterInput,
     FilterStatus,
@@ -32,7 +32,7 @@ logger = logging.getLogger("email_classificator.pipeline")
 
 
 def _is_allowed_label(label_name: str) -> bool:
-    """Seules les catégories fixes (et Invoices/Sous-dossier) sont autorisées. Pas de création dynamique."""
+    """True only for FIXED_CATEGORIES and Invoices/<company>. No dynamic labels."""
     if not label_name:
         return False
     if label_name in FIXED_CATEGORIES:
@@ -212,25 +212,29 @@ class EmailProcessingPipeline:
         )
         guardian_result = self._deletion_guardian.evaluate(guardian_input)
 
-        # —— LabelManager / Trash ——
-        # Seules les catégories fixes (ou Invoices/Sous-dossier) sont appliquées ; tout le reste → corbeille
+        # Guardian TRASH and unallowed labels are independent trash gates.
         label_name = guardian_result.suggested_label or category_str or ""
-        if guardian_result.final_action.value == "trash" or not _is_allowed_label(label_name):
-            trash_reason = (
-                ",".join(heuristic_result.matched_rules)
-                if heuristic_result.status == FilterStatus.CANDIDATE_FOR_DELETION
-                else ("catégorie non autorisée" if not _is_allowed_label(label_name) else "guardian")
-            )
-            if not self._dry_run:
-                self._repository.move_to_trash(email_id)
-                logger.info("TRASH | email_id=%s | reason=%s", email_id, trash_reason)
-            else:
-                logger.info("TRASH_DRY_RUN | email_id=%s | reason=%s", email_id, trash_reason)
-            self._checkpoint.stats["trashed"] += 1
-        else:
-            self._apply_label(email_id, label_name)
-            self._checkpoint.stats["labeled"] += 1
-            logger.info("LABEL | email_id=%s | label=%s | archive_inbox=true", email_id, label_name)
+        match guardian_result.final_action:
+            case FinalAction.TRASH:
+                reason = (
+                    ",".join(heuristic_result.matched_rules)
+                    if heuristic_result.status == FilterStatus.CANDIDATE_FOR_DELETION
+                    else "guardian"
+                )
+                self._trash(email_id, reason)
+            case FinalAction.ARCHIVE:
+                if not _is_allowed_label(label_name):
+                    self._trash(email_id, "unallowed_label")
+                else:
+                    self._apply_label(email_id, label_name)
+                    self._checkpoint.stats["labeled"] += 1
+                    logger.info(
+                        "LABEL | email_id=%s | label=%s | archive_inbox=true",
+                        email_id,
+                        label_name,
+                    )
+            case _:
+                raise ValueError(f"Unhandled FinalAction: {guardian_result.final_action}")
 
     def _summary_to_filter_input(self, summary: EmailSummary) -> EmailFilterInput:
         sender_domain: Optional[str] = None
@@ -248,6 +252,15 @@ class EmailProcessingPipeline:
             has_list_id=summary.has_list_id,
             precedence=summary.precedence,
         )
+
+    def _trash(self, email_id: str, reason: str) -> None:
+        """Move to Gmail Trash (or log TRASH_DRY_RUN). Never permanently delete."""
+        if not self._dry_run:
+            self._repository.move_to_trash(email_id)
+            logger.info("TRASH | email_id=%s | reason=%s", email_id, reason)
+        else:
+            logger.info("TRASH_DRY_RUN | email_id=%s | reason=%s", email_id, reason)
+        self._checkpoint.stats["trashed"] += 1
 
     def _apply_label(self, email_id: str, label_name: str) -> None:
         """Apply the category label, then remove INBOX (archive). Never archive first."""

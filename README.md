@@ -37,6 +37,7 @@ There is no dynamic category creation. Unknown categories are treated as trash.
 - **`--dry-run`** logs decisions without labeling or trashing.
 - Heuristic rules mark mail as protected when it has attachments, invoice/receipt keywords, a government/military sender domain, or a multi-message thread.
 - The deletion guardian refuses trash unless action is `delete`, confidence ≥ 0.9, status is not protected, there are no attachments, the thread has a single message, and the category is not critical.
+- After the guardian, an **unallowed label is an independent trash gate**. If the suggested label is not in `FIXED_CATEGORIES` (or `Invoices/<company>`), the message is trashed even when the guardian said archive. Logs use `reason=guardian` or `reason=unallowed_label` (or the heuristic rule name for bulk mail).
 - Invalid or empty model JSON defaults to **keep**.
 
 Always run `--dry-run` first on a real mailbox.

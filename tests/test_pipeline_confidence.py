@@ -3,15 +3,18 @@
 from unittest.mock import MagicMock
 
 from email_classificator.application.pipeline import EmailProcessingPipeline
-from email_classificator.domain.models import Action, Category, ClassificationResult, EmailSummary
+from email_classificator.domain.deletion_guardian import DeletionGuardianResult, FinalAction
 from email_classificator.domain.heuristic_models import FilterStatus, HeuristicFilterResult
+from email_classificator.domain.models import Action, Category, ClassificationResult, EmailSummary
 
 
 def test_pipeline_passes_llm_confidence_to_guardian():
     guardian = MagicMock()
-    guardian.evaluate.return_value = MagicMock(
-        final_action=MagicMock(value="archive"),
+    guardian.evaluate.return_value = DeletionGuardianResult(
+        email_id="msg1",
+        final_action=FinalAction.ARCHIVE,
         suggested_label="Invoices",
+        block_reasons=["action is 'keep', not 'delete'"],
     )
     classifier = MagicMock()
     classifier.classify.return_value = ClassificationResult(
