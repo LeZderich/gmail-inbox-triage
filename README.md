@@ -1,0 +1,179 @@
+# Email Classificator AI
+
+One-shot Gmail inbox triage: classify mail with a **local LLM** (LM Studio by default, Ollama optional), apply a small set of Gmail labels, and move everything else to **Trash** (never permanently deleted).
+
+The CLI processes the inbox in batches until there are no more matching messages.
+
+## How it works
+
+```
+Inbox batch
+    → Heuristic filter (protect attachments, invoices, gov/military domains, threads)
+    → Local LLM classification (LM Studio or Ollama)
+    → Deletion guardian (blocks unsafe trash)
+    → Label + archive out of Inbox if the category is allowed, otherwise move to Gmail Trash
+```
+
+An email is **kept** only when it maps to one of the fixed categories below (including `Invoices/<company>`). Those messages get the category label and are **archived** (Gmail removes `INBOX` / “Boîte de réception”). Newsletters, ads, notifications, and anything else go to Trash.
+
+### Allowed Gmail labels
+
+| Label | Notes |
+| --- | --- |
+| `Government` | Critical — never intended for deletion |
+| `Applications` | Critical |
+| `Invoices` | Always kept; sub-labels such as `Invoices/Amazon` |
+| `Hosting` | Only if the sender is Hosting |
+| `Work` | Only if the sender/content matches Work |
+| `Finance` | Critical |
+
+There is no dynamic category creation. Unknown categories are treated as trash.
+
+### Safety
+
+- Moves messages to **Gmail Trash**, not permanent delete. You can restore from Gmail for ~30 days.
+- **`--dry-run`** logs decisions without labeling or trashing.
+- Heuristic rules mark mail as protected when it has attachments, invoice/receipt keywords, a government/military sender domain, or a multi-message thread.
+- The deletion guardian refuses trash unless action is `delete`, confidence ≥ 0.9, status is not protected, there are no attachments, the thread has a single message, and the category is not critical.
+- Invalid or empty model JSON defaults to **keep**.
+
+Always run `--dry-run` first on a real mailbox.
+
+## Requirements
+
+- Python 3.10+
+- [LM Studio](https://lmstudio.ai/) with the local server running (default), **or** [Ollama](https://ollama.com/)
+- A Google Cloud project with the **Gmail API** enabled and an OAuth **Desktop** client JSON
+
+### Default model (LM Studio)
+
+Installed models were scanned on this machine. **`qwen/qwen3-14b`** is the default:
+
+| Model | Why not default |
+| --- | --- |
+| **qwen/qwen3-14b** (14B, 8-bit, instruct) | **Chosen** — official Qwen3 instruct, tool-use trained, highest-quality quantization for JSON |
+| qwen3.6-35b-a3b | Newer MoE, faster, but 3-bit |
+| prism-ml/bonsai-27b | 27B but 2-bit (too lossy for reliable labels) |
+| qwen3.5-4b-mlx | Too small for this task |
+| deepseek-coder / qwen2.5-coder | Coder/base models, not classifiers |
+| nomic-embed | Embedding model |
+
+Override with `LMSTUDIO_MODEL` if you prefer another id from `lms ls`.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env
+```
+
+### LM Studio (default)
+
+```bash
+lms server start
+lms load qwen/qwen3-14b
+```
+
+Or enable the local server in the LM Studio app (Developer → Start server). The OpenAI-compatible API is `http://localhost:1234/v1`.
+
+### Ollama (optional)
+
+Set `CLASSIFIER_PROVIDER=ollama` in `.env`, then:
+
+```bash
+ollama serve          # or launch the Ollama app
+ollama pull mistral
+ollama list
+```
+
+### Gmail OAuth
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (or pick one).
+2. Enable **Gmail API**.
+3. Configure the OAuth consent screen (External is fine for personal use). Add yourself as a test user if the app is in testing.
+4. Create credentials → **OAuth client ID** → application type **Desktop app**.
+5. Download the JSON and save it as `credentials.json` in the project root (or set `GOOGLE_CREDENTIALS_PATH`).
+
+Scopes used: `gmail.modify` and `gmail.labels`.
+
+The first run opens a browser for consent and writes `token.json`. Both files are gitignored.
+
+## Usage
+
+```bash
+# Preview only — no labels, no trash
+email-classificator --dry-run
+
+# Same via module
+python -m email_classificator.main --dry-run
+
+# Real run (inbox → labels / trash)
+email-classificator
+
+# Extra options
+email-classificator --dry-run --no-checkpoint
+email-classificator --checkpoint-path .checkpoint.json --log-level DEBUG
+```
+
+Progress is written to `.checkpoint.json` after each batch (`fetched`, `protected`, `needs_ai`, `trashed`, `labeled`). That file is for audit; a new run starts from the current inbox rather than replaying the checkpoint.
+
+Default Gmail query: `in:inbox -in:trash`.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Variables that the code actually reads:
+
+| Variable | Default | Role |
+| --- | --- | --- |
+| `GOOGLE_CREDENTIALS_PATH` | `credentials.json` | OAuth client JSON |
+| `GOOGLE_TOKEN_PATH` | `token.json` | Saved user token |
+| `CLASSIFIER_PROVIDER` | `lmstudio` | `lmstudio` or `ollama` |
+| `LMSTUDIO_BASE_URL` | `http://localhost:1234` | LM Studio server (with or without `/v1`) |
+| `LMSTUDIO_MODEL` | `qwen/qwen3-14b` | Model id from `lms ls` / `/v1/models` |
+| `LMSTUDIO_TIMEOUT` | `120` | Request timeout (seconds) |
+| `LMSTUDIO_API_KEY` | `lm-studio` | Dummy key; LM Studio accepts any value |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API (`CLASSIFIER_PROVIDER=ollama`) |
+| `OLLAMA_MODEL` | `mistral` | Model name (`ollama pull …`) |
+| `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds) |
+| `EMAIL_CLASSIFIER_OLLAMA_RETRY_COUNT` | `3` | Retries after the first attempt (both providers) |
+| `EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS` | `2` | Delay between retries |
+| `EMAIL_CLASSIFIER_PROMPT_LANGUAGE` | `fr` | `fr` or `en` classifier prompt |
+| `PIPELINE_DRY_RUN` | `false` | Same as `--dry-run` |
+| `PIPELINE_CHECKPOINT_PATH` | `.checkpoint.json` | Checkpoint file |
+| `PIPELINE_BATCH_SIZE` | `50` | Messages per Gmail page |
+| `PIPELINE_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
+| `PIPELINE_INBOX_QUERY` | `in:inbox -in:trash` | Gmail search query |
+
+To change categories, edit `FIXED_CATEGORIES` in `src/email_classificator/config/settings.py` (and keep `CRITICAL_CATEGORIES` in `domain/deletion_guardian.py` in sync).
+
+## Project layout
+
+```
+src/email_classificator/
+  main.py                 CLI entry point
+  config/settings.py      Env + fixed categories
+  domain/                 Models, ports, heuristic rules, guardian models
+  application/            Pipeline + heuristic / deletion-guardian agents
+  adapters/
+    gmail/                OAuth, repository, label manager
+    llm/                  Shared prompts, JSON parse, provider factory
+    lmstudio/             LM Studio (OpenAI-compatible) classifier
+    ollama/               Ollama classifier
+tests/                    Heuristic filter, guardian, LLM helpers
+```
+
+Hexagonal layout: domain ports (`EmailRepository`, `EmailClassifier`, `LabelManager`) with Gmail, LM Studio, and Ollama adapters.
+
+## Tests
+
+```bash
+pytest
+```
+
+Coverage is focused on the heuristic filter, protection rules, deletion guardian, and LLM parsing (no live Gmail/LLM required).
+
+## License
+
+MIT (see `pyproject.toml`).
