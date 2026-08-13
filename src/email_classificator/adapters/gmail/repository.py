@@ -14,6 +14,14 @@ from email_classificator.domain.models import Email, EmailSummary
 logger = logging.getLogger(__name__)
 
 TRASH_LABEL_ID = "TRASH"
+METADATA_HEADERS = [
+    "Subject",
+    "From",
+    "Date",
+    "List-Unsubscribe",
+    "List-Id",
+    "Precedence",
+]
 
 
 def _decode_body(payload: dict) -> str:
@@ -64,7 +72,12 @@ class GmailEmailRepository(EmailRepository):
         summaries: list[EmailSummary] = []
         for m in messages:
             mid = m["id"]
-            meta = self._service.users().messages().get(userId="me", id=mid, format="metadata").execute()
+            meta = self._service.users().messages().get(
+                userId="me",
+                id=mid,
+                format="metadata",
+                metadataHeaders=METADATA_HEADERS,
+            ).execute()
             headers = meta.get("payload", {}).get("headers", [])
             subject = _get_header(headers, "Subject")
             from_ = _get_header(headers, "From")
@@ -87,6 +100,9 @@ class GmailEmailRepository(EmailRepository):
                     snippet=snippet,
                     has_attachments=has_attachments,
                     label_ids=label_ids,
+                    has_list_unsubscribe=bool(_get_header(headers, "List-Unsubscribe")),
+                    has_list_id=bool(_get_header(headers, "List-Id")),
+                    precedence=_get_header(headers, "Precedence"),
                 )
             )
         return summaries, next_token
