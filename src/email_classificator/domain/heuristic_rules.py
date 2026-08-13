@@ -158,7 +158,7 @@ class CommercialAdRule(HeuristicRule):
     """Promotional / marketing copy → candidate for deletion.
 
     Real hiring threads (candidature, entretien, recruteur, CV) are excluded
-    so Applications is not starved of genuine applications.
+    so Applications is not starved of genuine hiring threads.
     """
 
     PHRASES = frozenset({

@@ -1,7 +1,7 @@
 """Gmail implementation of LabelManager (LabelManagerAgent).
 
 - Créer les labels si absents (idempotent).
-- Hiérarchie : Invoices/Entreprise_X (création parent puis enfant).
+- Hiérarchie : Invoices/Company_X (création parent puis enfant).
 - Appliquer labels puis archiver ; ne jamais retirer Inbox avant succès complet.
 - Gestion erreurs réseau (retry + backoff), respect quotas Gmail.
 """
@@ -77,7 +77,7 @@ class GmailLabelManager(LabelManager):
     Implémentation Gmail du LabelManagerAgent.
 
     - Idempotent : ensure_label peut être relancé sans casser.
-    - Hiérarchie : assure la création du parent avant l'enfant (ex: Invoices puis Invoices/Entreprise_X).
+    - Hiérarchie : assure la création du parent avant l'enfant (ex: Invoices puis Invoices/Acme).
     - Ne jamais retirer Inbox avant succès : appliquer d'abord les labels, puis archiver.
     """
 
@@ -104,7 +104,7 @@ class GmailLabelManager(LabelManager):
     def ensure_label(self, name: str, parent_name: Optional[str] = None) -> str:
         """
         Get or create label by name. Idempotent.
-        Gère la hiérarchie : crée le parent si nécessaire (ex: Invoices puis Invoices/Entreprise_X).
+        Gère la hiérarchie : crée le parent si nécessaire (ex: Invoices puis Invoices/Acme).
         """
         full_name = f"{parent_name}/{name}" if parent_name else name
         if full_name in self._cache:
@@ -115,7 +115,7 @@ class GmailLabelManager(LabelManager):
             self._cache[full_name] = all_labels[full_name]
             return all_labels[full_name]
 
-        # Créer le parent d'abord si hiérarchie (ex: Invoices puis Invoices/Entreprise_X)
+        # Create the parent first when using hierarchy (e.g. Invoices then Invoices/Acme)
         if parent_name and parent_name not in all_labels:
             if "/" in parent_name:
                 parent_parent = "/".join(parent_name.split("/")[:-1])

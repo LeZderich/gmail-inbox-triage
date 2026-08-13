@@ -38,7 +38,7 @@ Composition root: `main.py` parses the CLI, loads settings, builds adapters and 
 4. **Deletion guardian** — trash is allowed only when action is `delete`, confidence ≥ 0.9, status is not protected, there are no attachments, the thread is a single message, and the category is not critical.
 5. **Label or trash** — two independent gates (OR):
    - guardian decided `TRASH`, or
-   - the suggested label is not in `FIXED_CATEGORIES` and is not `Invoices/<company>`
+   - the suggested label is not in `FIXED_CATEGORIES` and is not `Parent/child` of a fixed parent
    - otherwise: `ensure_label` → apply labels → `archive_message` (never remove `INBOX` before the category label exists)
 
 There is **no** `create_dynamic_label`. Unknown categories are trash.
@@ -47,15 +47,15 @@ Log stages use stable keys: `PIPELINE_START`, `FETCH`, `HEURISTIC`, `AI_CLASSIFI
 
 ## Fixed categories
 
-Defined in `config/settings.py` as `FIXED_CATEGORIES`. Keep `CRITICAL_CATEGORIES` in `domain/deletion_guardian.py` in sync.
+Example keep-list in `config/settings.py` as `FIXED_CATEGORIES` (override with the `FIXED_CATEGORIES` env var). `CRITICAL_CATEGORIES` is derived from that list. Do not commit a personal mailbox keep-list.
 
 | Label | Notes |
 | --- | --- |
-| `Government` | Critical |
+| `Invoices` | Always kept; sub-labels such as `Invoices/Acme` |
 | `Applications` | Critical — real hiring threads only |
-| `Invoices` | Always kept; sub-labels such as `Invoices/Amazon` |
-| `Hosting` | Sender must match Hosting |
-| `Work` | Sender/content must match Work |
+| `Government` | Critical |
+| `Hosting` | Sender must match the organization |
+| `Work` | Sender must match the organization |
 | `Finance` | Critical |
 
 ## How to extend (without editing the pipeline)
@@ -63,7 +63,7 @@ Defined in `config/settings.py` as `FIXED_CATEGORIES`. Keep `CRITICAL_CATEGORIES
 - **New keep/trash heuristic** — implement `HeuristicRule` in `domain/heuristic_rules.py` and register it in `default_protection_rules()` or `default_candidate_deletion_rules()`. Do not add `if newsletter:` in `pipeline.py`.
 - **New local LLM backend** — implement `EmailClassifier` and add a branch in `adapters/llm/factory.py` (`build_email_classifier()`). Reuse `adapters/llm/` prompt and parse helpers.
 - **New mail source** — implement `EmailRepository` (and usually `LabelManager`).
-- **New fixed category** — add the name to `FIXED_CATEGORIES` (and `CRITICAL_CATEGORIES` if it must never be trashed).
+- **New fixed category** — add the name to `FIXED_CATEGORIES` (env or settings). Critical-trash protection follows that list.
 
 ## What this is not
 

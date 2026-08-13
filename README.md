@@ -14,19 +14,21 @@ Inbox batch
     → Label + archive out of Inbox if the category is allowed, otherwise move to Gmail Trash
 ```
 
-An email is **kept** only when it maps to one of the fixed categories below (including `Invoices/<company>`). Those messages get the category label and are **archived** (Gmail removes `INBOX` / “Boîte de réception”).
+An email is **kept** only when it maps to a name in `FIXED_CATEGORIES` (including `Parent/child` when the parent is listed). Those messages get the category label and are **archived** (Gmail removes `INBOX`).
 
 Newsletters and commercial ads are detected from Gmail bulk headers (`List-Unsubscribe`, `List-Id`, `Precedence`) and marketing copy, then sent to Trash **without** calling the LLM. `Applications` is only for a real hiring thread, not job alerts or recruiting ads.
 
-### Allowed Gmail labels
+The defaults below are **examples** for a public repo. Set `FIXED_CATEGORIES` in `.env` (comma-separated) for your own mailbox and do not commit that file.
+
+### Example Gmail labels
 
 | Label | Notes |
 | --- | --- |
-| `Government` | Critical — never intended for deletion |
-| `Applications` | Critical |
-| `Invoices` | Always kept; sub-labels such as `Invoices/Amazon` |
-| `Hosting` | Only if the sender is Hosting |
-| `Work` | Only if the sender/content matches Work |
+| `Invoices` | Always kept; sub-labels such as `Invoices/Acme` |
+| `Applications` | Critical — real hiring threads only |
+| `Government` | Critical |
+| `Hosting` | Only if the sender matches that organization |
+| `Work` | Only if the sender matches that organization |
 | `Finance` | Critical |
 
 There is no dynamic category creation. Unknown categories are treated as trash.
@@ -37,7 +39,7 @@ There is no dynamic category creation. Unknown categories are treated as trash.
 - **`--dry-run`** logs decisions without labeling or trashing.
 - Heuristic rules mark mail as protected when it has attachments, invoice/receipt keywords, a government/military sender domain, or a multi-message thread.
 - The deletion guardian refuses trash unless action is `delete`, confidence ≥ 0.9, status is not protected, there are no attachments, the thread has a single message, and the category is not critical.
-- After the guardian, an **unallowed label is an independent trash gate**. If the suggested label is not in `FIXED_CATEGORIES` (or `Invoices/<company>`), the message is trashed even when the guardian said archive. Logs use `reason=guardian` or `reason=unallowed_label` (or the heuristic rule name for bulk mail).
+- After the guardian, an **unallowed label is an independent trash gate**. If the suggested label is not in `FIXED_CATEGORIES` (and is not `Parent/child` of a fixed parent), the message is trashed even when the guardian said archive. Logs use `reason=guardian` or `reason=unallowed_label` (or the heuristic rule name for bulk mail).
 - Invalid or empty model JSON defaults to **keep**.
 
 Always run `--dry-run` first on a real mailbox.
@@ -50,18 +52,7 @@ Always run `--dry-run` first on a real mailbox.
 
 ### Default model (LM Studio)
 
-Installed models were scanned on this machine. **`qwen/qwen3-14b`** is the default:
-
-| Model | Why not default |
-| --- | --- |
-| **qwen/qwen3-14b** (14B, 8-bit, instruct) | **Chosen** — official Qwen3 instruct, tool-use trained, highest-quality quantization for JSON |
-| qwen3.6-35b-a3b | Newer MoE, faster, but 3-bit |
-| prism-ml/bonsai-27b | 27B but 2-bit (too lossy for reliable labels) |
-| qwen3.5-4b-mlx | Too small for this task |
-| deepseek-coder / qwen2.5-coder | Coder/base models, not classifiers |
-| nomic-embed | Embedding model |
-
-Override with `LMSTUDIO_MODEL` if you prefer another id from `lms ls`.
+Default model id is **`qwen/qwen3-14b`**. Override with `LMSTUDIO_MODEL` if you prefer another id from `lms ls`.
 
 ## Setup
 
@@ -148,8 +139,7 @@ Copy `.env.example` to `.env`. Variables that the code actually reads:
 | `PIPELINE_BATCH_SIZE` | `50` | Messages per Gmail page |
 | `PIPELINE_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
 | `PIPELINE_INBOX_QUERY` | `in:inbox -in:trash` | Gmail search query |
-
-To change categories, edit `FIXED_CATEGORIES` in `src/email_classificator/config/settings.py` (and keep `CRITICAL_CATEGORIES` in `domain/deletion_guardian.py` in sync).
+| `FIXED_CATEGORIES` | `Invoices,Applications,Government,Hosting,Work,Finance` | Comma-separated keep-list. Put personal labels here in `.env`, not in git. |
 
 ## Project layout
 

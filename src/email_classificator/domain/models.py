@@ -17,7 +17,7 @@ class Category:
     """Category for labeling (fixed or dynamic)."""
 
     name: str
-    parent: Optional[str] = None  # e.g. "Invoices" -> parent, "Invoices/Amazon" -> parent
+    parent: Optional[str] = None  # e.g. "Invoices" -> parent, "Invoices/Acme" -> parent
 
     def full_name(self) -> str:
         if self.parent:

@@ -5,18 +5,11 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from email_classificator.config.settings import FIXED_CATEGORIES
 from email_classificator.domain.heuristic_models import FilterStatus
 
-
-# Catégories pour lesquelles on n'autorise jamais la corbeille (aligné FIXED_CATEGORIES)
-CRITICAL_CATEGORIES: frozenset[str] = frozenset({
-    "Government",
-    "Applications",
-    "Invoices",
-    "Hosting",
-    "Work",
-    "Finance",
-})
+# Never trash these; stay aligned with FIXED_CATEGORIES (including .env overrides).
+CRITICAL_CATEGORIES: frozenset[str] = frozenset(FIXED_CATEGORIES)
 
 
 class FinalAction(str, Enum):
@@ -35,7 +28,7 @@ class DeletionGuardianInput(BaseModel):
     status: FilterStatus = Field(..., description="Statut du filtre heuristique")
     has_attachments: bool = Field(default=False, description="Présence de pièces jointes")
     thread_message_count: int = Field(default=1, ge=1, description="Nombre de messages dans le fil")
-    category: Optional[str] = Field(default=None, description="Catégorie / label proposé (ex: Invoices/Amazon)")
+    category: Optional[str] = Field(default=None, description="Proposed category / label (e.g. Invoices/Acme)")
 
 
 class DeletionGuardianResult(BaseModel):
@@ -57,7 +50,7 @@ def is_critical_category(
     """
     Retourne True si la catégorie est critique (aucune suppression autorisée).
 
-    Une catégorie est critique si son nom ou le préfixe (ex: Invoices/Amazon)
+    Une catégorie est critique si son nom ou le préfixe (ex: Invoices/Acme)
     est dans critical_categories (ou CRITICAL_CATEGORIES par défaut).
     """
     critical = critical_categories if critical_categories is not None else CRITICAL_CATEGORIES

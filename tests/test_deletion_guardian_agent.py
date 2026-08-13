@@ -118,7 +118,7 @@ def test_block_critical_category():
 
 def test_block_critical_category_sublabel():
     agent = DeletionGuardianAgent()
-    inp = _input(category="Invoices/Amazon")
+    inp = _input(category="Invoices/Acme")
     result = agent.evaluate(inp)
     assert result.final_action == FinalAction.ARCHIVE
     assert any("critical" in r for r in result.block_reasons)
@@ -153,8 +153,8 @@ def test_is_critical_category_exact():
 
 
 def test_is_critical_category_sublabel():
-    assert is_critical_category("Invoices/Amazon") is True
-    assert is_critical_category("Invoices/EDF") is True
+    assert is_critical_category("Invoices/Acme") is True
+    assert is_critical_category("Invoices/Utilities") is True
 
 
 def test_is_critical_category_non_critical():

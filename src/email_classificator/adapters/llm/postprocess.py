@@ -5,14 +5,8 @@ import re
 from typing import Any, Optional
 
 from email_classificator.adapters.llm.models import AgentAction, AgentClassificationResult
-from email_classificator.config.settings import FIXED_CATEGORIES
+from email_classificator.config.settings import DOMAIN_STRICT_CATEGORIES, FIXED_CATEGORIES
 from email_classificator.domain.models import Action, Category, ClassificationResult
-
-DOMAIN_STRICT_CATEGORIES: dict[str, str] = {
-    "Hosting": "example-host",
-    "Work": "example-work",
-}
-
 
 def extract_json(raw: str) -> Optional[dict[str, Any]]:
     """Extract a JSON object from model text (markdown, prefixes, suffixes)."""

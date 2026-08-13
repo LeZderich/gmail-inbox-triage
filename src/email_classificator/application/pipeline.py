@@ -32,14 +32,13 @@ logger = logging.getLogger("email_classificator.pipeline")
 
 
 def _is_allowed_label(label_name: str) -> bool:
-    """True only for FIXED_CATEGORIES and Invoices/<company>. No dynamic labels."""
+    """True for FIXED_CATEGORIES and Parent/child when Parent is fixed."""
     if not label_name:
         return False
     if label_name in FIXED_CATEGORIES:
         return True
-    if label_name.startswith("Invoices/"):
-        return True
-    return False
+    parent, sep, rest = label_name.partition("/")
+    return bool(sep) and bool(rest) and parent in FIXED_CATEGORIES
 
 
 class PipelineCheckpoint:

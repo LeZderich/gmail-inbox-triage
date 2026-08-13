@@ -10,16 +10,26 @@ try:
 except ImportError:
     pass
 
-# Catégories autorisées (labels Gmail). Aucune création dynamique — tout le reste va à la corbeille.
-# Invoices : sous-labels par entreprise (Invoices/Amazon, Invoices/SFR, etc.).
-FIXED_CATEGORIES = [
-    "Government",
-    "Applications",
-    "Invoices",
-    "Hosting",
-    "Work",
-    "Finance",
-]
+
+def _env_csv(name: str, default: str) -> list[str]:
+    raw = os.getenv(name, default)
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+# Example keep-list for a public repo. Override with FIXED_CATEGORIES in .env
+# (comma-separated) so a personal mailbox is never committed.
+# Unknown categories are trash. Parent/child labels are allowed when the
+# parent is in this list (e.g. Invoices/Acme).
+FIXED_CATEGORIES = _env_csv(
+    "FIXED_CATEGORIES",
+    "Invoices,Applications,Government,Hosting,Work,Finance",
+)
+
+# Category -> substring that must appear in the sender address.
+DOMAIN_STRICT_CATEGORIES = {
+    "Hosting": "example-host",
+    "Work": "example-work",
+}
 
 # Pipeline: default query to fetch only inbox (Gmail)
 DEFAULT_INBOX_QUERY = "in:inbox -in:trash"
