@@ -23,7 +23,10 @@ from email_classificator.application.heuristic_filter_agent import HeuristicFilt
 from email_classificator.application.deletion_guardian_agent import DeletionGuardianAgent
 from email_classificator.config import get_pipeline_settings, get_settings
 from email_classificator.adapters import GmailEmailRepository, GmailLabelManager, build_email_classifier
-from email_classificator.domain.heuristic_rules import default_protection_rules
+from email_classificator.domain.heuristic_rules import (
+    default_candidate_deletion_rules,
+    default_protection_rules,
+)
 
 
 def _setup_logging(log_level: str) -> None:
@@ -77,7 +80,10 @@ def main() -> int:
 
     # Construire les adapters et agents
     repository = GmailEmailRepository()
-    heuristic_filter = HeuristicFilterAgent(rules=default_protection_rules())
+    heuristic_filter = HeuristicFilterAgent(
+        rules=default_protection_rules(),
+        candidate_for_deletion_rules=default_candidate_deletion_rules(),
+    )
     classifier = build_email_classifier()
     settings = get_settings()
     if settings.classifier_provider == "lmstudio":

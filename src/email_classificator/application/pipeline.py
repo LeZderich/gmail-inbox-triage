@@ -13,11 +13,10 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
-from email_classificator.domain.deletion_guardian import DeletionGuardianInput, DeletionGuardianResult
+from email_classificator.domain.deletion_guardian import DeletionGuardianInput
 from email_classificator.domain.heuristic_models import (
     EmailFilterInput,
     FilterStatus,
-    HeuristicFilterResult,
 )
 from email_classificator.application.deletion_guardian_agent import DeletionGuardianAgent
 from email_classificator.application.heuristic_filter_agent import HeuristicFilterAgent
@@ -170,31 +169,36 @@ class EmailProcessingPipeline:
 
         if heuristic_result.status == FilterStatus.PROTECTED:
             self._checkpoint.stats["protected"] += 1
-            # Pas de label "Protected" : on passe par l'IA pour obtenir une catégorie fixe, sinon corbeille
 
-        # —— AI Classification (si NEEDS_AI ou PROTECTED) ——
         action_str = "keep"
         confidence = 0.5
         category_str: Optional[str] = None
 
-        if heuristic_result.status in (FilterStatus.NEEDS_AI, FilterStatus.PROTECTED):
-            self._checkpoint.stats["needs_ai"] += 1
-            full_email = self._repository.get_email(summary)
-            cr = self._classifier.classify(full_email)
-            action_str = "delete" if cr.action == Action.TRASH else "keep"
-            category_str = cr.category.full_name() if cr.category else None
-            confidence = getattr(cr, "confidence", 0.5)
-            logger.info(
-                "AI_CLASSIFICATION | email_id=%s | action=%s | category=%s | confidence=%s",
-                email_id,
-                action_str,
-                category_str,
-                confidence,
-            )
-        else:
-            # CANDIDATE_FOR_DELETION : on passe au guardian avec delete + faible confiance
-            action_str = "delete"
-            confidence = 0.5
+        match heuristic_result.status:
+            case FilterStatus.PROTECTED | FilterStatus.NEEDS_AI:
+                self._checkpoint.stats["needs_ai"] += 1
+                full_email = self._repository.get_email(summary)
+                cr = self._classifier.classify(full_email)
+                action_str = "delete" if cr.action == Action.TRASH else "keep"
+                category_str = cr.category.full_name() if cr.category else None
+                confidence = getattr(cr, "confidence", 0.5)
+                logger.info(
+                    "AI_CLASSIFICATION | email_id=%s | action=%s | category=%s | confidence=%s",
+                    email_id,
+                    action_str,
+                    category_str,
+                    confidence,
+                )
+            case FilterStatus.CANDIDATE_FOR_DELETION:
+                action_str = "delete"
+                confidence = 0.95
+                logger.info(
+                    "CANDIDATE_FOR_DELETION | email_id=%s | matched_rules=%s",
+                    email_id,
+                    heuristic_result.matched_rules,
+                )
+            case _:
+                raise ValueError(f"Unhandled FilterStatus: {heuristic_result.status}")
 
         # —— DeletionGuardian ——
         guardian_input = DeletionGuardianInput(
@@ -212,11 +216,16 @@ class EmailProcessingPipeline:
         # Seules les catégories fixes (ou Invoices/Sous-dossier) sont appliquées ; tout le reste → corbeille
         label_name = guardian_result.suggested_label or category_str or ""
         if guardian_result.final_action.value == "trash" or not _is_allowed_label(label_name):
+            trash_reason = (
+                ",".join(heuristic_result.matched_rules)
+                if heuristic_result.status == FilterStatus.CANDIDATE_FOR_DELETION
+                else ("catégorie non autorisée" if not _is_allowed_label(label_name) else "guardian")
+            )
             if not self._dry_run:
                 self._repository.move_to_trash(email_id)
-                logger.info("TRASH | email_id=%s | reason=%s", email_id, "catégorie non autorisée" if not _is_allowed_label(label_name) else "guardian")
+                logger.info("TRASH | email_id=%s | reason=%s", email_id, trash_reason)
             else:
-                logger.info("TRASH_DRY_RUN | email_id=%s", email_id)
+                logger.info("TRASH_DRY_RUN | email_id=%s | reason=%s", email_id, trash_reason)
             self._checkpoint.stats["trashed"] += 1
         else:
             self._apply_label(email_id, label_name)
@@ -235,6 +244,9 @@ class EmailProcessingPipeline:
             body_snippet=summary.snippet or "",
             sender_domain=sender_domain,
             sender_email=summary.sender,
+            has_list_unsubscribe=summary.has_list_unsubscribe,
+            has_list_id=summary.has_list_id,
+            precedence=summary.precedence,
         )
 
     def _apply_label(self, email_id: str, label_name: str) -> None:

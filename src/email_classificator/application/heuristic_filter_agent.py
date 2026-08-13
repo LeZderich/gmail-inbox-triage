@@ -7,6 +7,7 @@ from email_classificator.domain.heuristic_models import (
 )
 from email_classificator.domain.heuristic_rules import (
     HeuristicRule,
+    default_candidate_deletion_rules,
     default_protection_rules,
 )
 
@@ -32,7 +33,11 @@ class HeuristicFilterAgent:
                 (évaluées seulement si aucune règle de protection ne matche).
         """
         self._rules: list[HeuristicRule] = rules if rules is not None else default_protection_rules()
-        self._candidate_rules: list[HeuristicRule] = candidate_for_deletion_rules or []
+        self._candidate_rules: list[HeuristicRule] = (
+            candidate_for_deletion_rules
+            if candidate_for_deletion_rules is not None
+            else default_candidate_deletion_rules()
+        )
 
     def evaluate(self, email: EmailFilterInput) -> HeuristicFilterResult:
         """
