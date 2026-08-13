@@ -76,7 +76,7 @@ class GmailLabelManager(LabelManager):
     """
     Implémentation Gmail du LabelManagerAgent.
 
-    - Idempotent : ensure_label / create_dynamic_label peuvent être relancés sans casser.
+    - Idempotent : ensure_label peut être relancé sans casser.
     - Hiérarchie : assure la création du parent avant l'enfant (ex: Invoices puis Invoices/Entreprise_X).
     - Ne jamais retirer Inbox avant succès : appliquer d'abord les labels, puis archiver.
     """
@@ -168,11 +168,6 @@ class GmailLabelManager(LabelManager):
     def list_label_ids_for_names(self, names: list[str]) -> dict[str, str]:
         all_labels = self._list_all_labels()
         return {n: all_labels[n] for n in names if n in all_labels}
-
-    def create_dynamic_label(self, suggested_name: str) -> str:
-        """Create a new label for dynamic category. Sanitize name for Gmail. Idempotent."""
-        safe = suggested_name.replace("/", "-")[:100].strip() or "Dynamique"
-        return self.ensure_label(safe, parent_name=None)
 
     def apply_labels_to_message(self, message_id: str, label_ids: list[str]) -> None:
         """

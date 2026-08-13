@@ -19,8 +19,13 @@ class EmailRepository(ABC):
         max_results: int,
         page_token: Optional[str] = None,
         exclude_trash: bool = True,
+        query: Optional[str] = None,
     ) -> tuple[list[EmailSummary], Optional[str]]:
-        """List a batch of email summaries. Returns (summaries, next_page_token)."""
+        """List a batch of email summaries. Returns (summaries, next_page_token).
+
+        If ``query`` is set it is the provider search string (Gmail ``q``).
+        Otherwise ``exclude_trash`` may add a default trash exclusion.
+        """
         ...
 
     @abstractmethod
@@ -49,12 +54,10 @@ class EmailClassifier(ABC):
 
 
 class LabelManager(ABC):
-    """
-    Port: LabelManagerAgent — labels Gmail, hiérarchie, application, archivage.
+    """Port: ensure fixed labels exist, apply them, then archive.
 
-    - Créer les labels si absents (idempotent).
-    - Gérer hiérarchie (ex: Invoices/Entreprise_X).
-    - Appliquer labels puis archiver ; ne jamais retirer Inbox avant succès complet.
+    Never remove INBOX before the category label is applied.
+    Dynamic label creation is not part of this port.
     """
 
     @abstractmethod
@@ -65,11 +68,6 @@ class LabelManager(ABC):
     @abstractmethod
     def list_label_ids_for_names(self, names: list[str]) -> dict[str, str]:
         """Resolve label names to ids. Names can be 'Parent/Child'."""
-        ...
-
-    @abstractmethod
-    def create_dynamic_label(self, suggested_name: str) -> str:
-        """Create a new label for dynamic category. Returns label_id."""
         ...
 
     @abstractmethod
