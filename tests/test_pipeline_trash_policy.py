@@ -84,6 +84,23 @@ def test_allowed_label_is_applied_when_guardian_archives():
     label_manager.archive_message.assert_called_once_with("msg1")
 
 
+def test_unallowed_label_dry_run_does_not_call_trash(caplog):
+    guardian = MagicMock()
+    guardian.evaluate.return_value = DeletionGuardianResult(
+        email_id="msg1",
+        final_action=FinalAction.ARCHIVE,
+        suggested_label="Guardian-Archived",
+        block_reasons=["confidence 0.50 < threshold 0.90"],
+    )
+    pipeline, repository, label_manager = _pipeline(guardian=guardian)
+    pipeline._dry_run = True
+    caplog.set_level(logging.INFO, logger="email_classificator.pipeline")
+    pipeline._process_one(_summary())
+    repository.move_to_trash.assert_not_called()
+    label_manager.ensure_label.assert_not_called()
+    assert "TRASH_DRY_RUN | email_id=msg1 | reason=unallowed_label" in caplog.text
+
+
 def test_guardian_trash_still_trashes_allowed_category(caplog):
     guardian = MagicMock()
     guardian.evaluate.return_value = DeletionGuardianResult(
