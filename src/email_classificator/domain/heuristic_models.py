@@ -1,4 +1,4 @@
-"""Modèles pour le filtre heuristique (HeuristicFilterAgent)."""
+"""Models for the heuristic filter (HeuristicFilterAgent)."""
 
 from enum import Enum
 from typing import Optional
@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class FilterStatus(str, Enum):
-    """Statut de décision du filtre heuristique."""
+    """Heuristic filter decision status."""
 
     PROTECTED = "protected"
     CANDIDATE_FOR_DELETION = "candidate_for_deletion"
@@ -15,43 +15,43 @@ class FilterStatus(str, Enum):
 
 
 class EmailFilterInput(BaseModel):
-    """Entrée minimale pour évaluer un email dans le filtre heuristique."""
+    """Minimal input to evaluate an email in the heuristic filter."""
 
-    email_id: str = Field(..., description="Identifiant unique de l'email")
-    has_attachments: bool = Field(default=False, description="Présence de pièces jointes")
+    email_id: str = Field(..., description="Unique email identifier")
+    has_attachments: bool = Field(default=False, description="Whether attachments are present")
     thread_message_count: int = Field(
         default=1,
         ge=1,
-        description="Nombre de messages dans le fil (thread)",
+        description="Number of messages in the thread",
     )
-    subject: str = Field(default="", description="Sujet de l'email")
+    subject: str = Field(default="", description="Email subject")
     body_snippet: str = Field(
         default="",
-        description="Extrait du corps (snippet) pour recherche de mots-clés",
+        description="Body snippet for keyword search",
     )
     sender_domain: Optional[str] = Field(
         default=None,
-        description="Domaine de l'expéditeur (ex: gmail.com, gouv.fr)",
+        description="Sender domain (e.g. gmail.com, gouv.fr)",
     )
     sender_email: Optional[str] = Field(
         default=None,
-        description="Adresse email complète de l'expéditeur (fallback pour extraire le domaine)",
+        description="Full sender address (fallback to extract domain)",
     )
     has_list_unsubscribe: bool = Field(
         default=False,
-        description="Header List-Unsubscribe présent (mailing list / newsletter)",
+        description="List-Unsubscribe header present (mailing list / newsletter)",
     )
     has_list_id: bool = Field(
         default=False,
-        description="Header List-Id présent",
+        description="List-Id header present",
     )
     precedence: str = Field(
         default="",
-        description="Header Precedence (bulk, list, junk)",
+        description="Precedence header (bulk, list, junk)",
     )
 
     def get_domain(self) -> Optional[str]:
-        """Retourne le domaine expéditeur (sender_domain ou extrait de sender_email)."""
+        """Return sender domain (sender_domain or extracted from sender_email)."""
         if self.sender_domain:
             return self.sender_domain.lower().strip()
         if self.sender_email and "@" in self.sender_email:
@@ -66,20 +66,20 @@ class EmailFilterInput(BaseModel):
 
 
 class HeuristicFilterResult(BaseModel):
-    """Sortie du HeuristicFilterAgent (JSON attendu)."""
+    """HeuristicFilterAgent output (expected JSON shape)."""
 
-    email_id: str = Field(..., description="Identifiant de l'email")
+    email_id: str = Field(..., description="Email identifier")
     status: FilterStatus = Field(
         ...,
         description="protected | candidate_for_deletion | needs_ai",
     )
     matched_rules: list[str] = Field(
         default_factory=list,
-        description="Liste des règles qui ont déclenché PROTECTED",
+        description="Rules that triggered PROTECTED (or candidate match)",
     )
 
     def model_dump_json_serializable(self) -> dict:
-        """Sortie dict pour JSON avec status en string."""
+        """Dict for JSON with status as a string."""
         return {
             "email_id": self.email_id,
             "status": self.status.value,

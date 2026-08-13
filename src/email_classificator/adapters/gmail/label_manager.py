@@ -1,9 +1,9 @@
 """Gmail implementation of LabelManager (LabelManagerAgent).
 
-- Créer les labels si absents (idempotent).
-- Hiérarchie : Invoices/Company_X (création parent puis enfant).
-- Appliquer labels puis archiver ; ne jamais retirer Inbox avant succès complet.
-- Gestion erreurs réseau (retry + backoff), respect quotas Gmail.
+- Create missing labels (idempotent).
+- Hierarchy: Invoices/Company_X (create parent then child).
+- Apply labels then archive; never remove Inbox before full success.
+- Network error handling (retry + backoff), respect Gmail quotas.
 """
 
 import logging
@@ -18,11 +18,11 @@ from email_classificator.domain.interfaces import LabelManager
 
 logger = logging.getLogger(__name__)
 
-# Quotas Gmail : ~250 unités/user/s. list=5, get=5, create=5, modify=25.
-# Délai minimal entre appels pour éviter burst (optionnel, en secondes).
+# Gmail quotas: ~250 units/user/s. list=5, get=5, create=5, modify=25.
+# Minimum delay between calls to avoid bursts (optional, seconds).
 _DEFAULT_QUOTA_DELAY_S = 0.05
 
-# Retry : nombre de tentatives et backoff (secondes).
+# Retry: attempt count and backoff (seconds).
 _MAX_RETRIES = 3
 _INITIAL_BACKOFF_S = 1.0
 _BACKOFF_MULTIPLIER = 2.0
@@ -31,12 +31,12 @@ INBOX_LABEL_ID = "INBOX"
 
 
 class GmailLabelManagerError(Exception):
-    """Erreur du LabelManager (réseau, API, quota)."""
+    """LabelManager error (network, API, quota)."""
     pass
 
 
 def _with_retry(func, *args, **kwargs):
-    """Exécute func avec retry exponentiel sur erreur réseau / 5xx."""
+    """Run func with exponential backoff on network / 5xx errors."""
     last_exc = None
     delay = _INITIAL_BACKOFF_S
     for attempt in range(1, _MAX_RETRIES + 1):
@@ -74,11 +74,11 @@ def _with_retry(func, *args, **kwargs):
 
 class GmailLabelManager(LabelManager):
     """
-    Implémentation Gmail du LabelManagerAgent.
+    Gmail implementation of LabelManagerAgent.
 
-    - Idempotent : ensure_label peut être relancé sans casser.
-    - Hiérarchie : assure la création du parent avant l'enfant (ex: Invoices puis Invoices/Acme).
-    - Ne jamais retirer Inbox avant succès : appliquer d'abord les labels, puis archiver.
+    - Idempotent: ensure_label can be retried safely.
+    - Hierarchy: create parent before child (e.g. Invoices then Invoices/Acme).
+    - Never remove Inbox before success: apply labels first, then archive.
     """
 
     def __init__(self, quota_delay_s: float = _DEFAULT_QUOTA_DELAY_S) -> None:
@@ -104,7 +104,7 @@ class GmailLabelManager(LabelManager):
     def ensure_label(self, name: str, parent_name: Optional[str] = None) -> str:
         """
         Get or create label by name. Idempotent.
-        Gère la hiérarchie : crée le parent si nécessaire (ex: Invoices puis Invoices/Acme).
+        Handles hierarchy: creates parent when needed (e.g. Invoices then Invoices/Acme).
         """
         full_name = f"{parent_name}/{name}" if parent_name else name
         if full_name in self._cache:
@@ -171,8 +171,8 @@ class GmailLabelManager(LabelManager):
 
     def apply_labels_to_message(self, message_id: str, label_ids: list[str]) -> None:
         """
-        Applique les labels au message. À appeler avant archive_message.
-        En cas d'échec, Inbox n'est pas modifié.
+        Apply labels to the message. Call before archive_message.
+        On failure, Inbox is left unchanged.
         """
         if not label_ids:
             return
@@ -190,8 +190,8 @@ class GmailLabelManager(LabelManager):
 
     def archive_message(self, message_id: str) -> None:
         """
-        Retire le message de la Boîte de réception (archivage).
-        À appeler uniquement après succès de apply_labels_to_message.
+        Remove the message from Inbox (archive).
+        Call only after apply_labels_to_message succeeds.
         """
         def _modify() -> None:
             self._throttle()

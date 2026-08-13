@@ -1,4 +1,4 @@
-"""Tests du HeuristicFilterAgent (Chain of Responsibility)."""
+"""Tests for HeuristicFilterAgent (Chain of Responsibility)."""
 
 from email_classificator.domain import (
     AttachmentRule,
@@ -79,7 +79,7 @@ def test_output_format():
 
 
 def test_candidate_for_deletion_when_rule_added():
-    """CANDIDATE_FOR_DELETION via règle optionnelle (extensibilité)."""
+    """CANDIDATE_FOR_DELETION via optional rule (extensibility)."""
 
     class DummyCandidateRule(HeuristicRule):
         @property
@@ -103,7 +103,7 @@ def test_candidate_for_deletion_when_rule_added():
 
 
 def test_protection_overrides_candidate():
-    """Si une règle PROTECTED matche, on ne passe pas en CANDIDATE_FOR_DELETION."""
+    """If a PROTECTED rule matches, do not mark CANDIDATE_FOR_DELETION."""
 
     class DummyCandidateRule(HeuristicRule):
         @property

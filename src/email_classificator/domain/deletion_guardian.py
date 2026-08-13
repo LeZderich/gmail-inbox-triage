@@ -1,4 +1,4 @@
-"""Modèles pour le DeletionGuardianAgent : entrée/sortie et catégories critiques."""
+"""Models for DeletionGuardianAgent: input/output and critical categories."""
 
 from enum import Enum
 from typing import Optional
@@ -13,33 +13,33 @@ CRITICAL_CATEGORIES: frozenset[str] = frozenset(FIXED_CATEGORIES)
 
 
 class FinalAction(str, Enum):
-    """Action finale décidée par le guardian."""
+    """Final action decided by the guardian."""
 
-    TRASH = "trash"    # Corbeille autorisée
-    ARCHIVE = "archive" # Archivage + label approprié
+    TRASH = "trash"  # Trash allowed
+    ARCHIVE = "archive"  # Archive + appropriate label
 
 
 class DeletionGuardianInput(BaseModel):
-    """Entrée pour évaluer si un email peut aller en corbeille."""
+    """Input for evaluating whether an email may go to trash."""
 
-    email_id: str = Field(..., description="Identifiant unique de l'email")
-    action: str = Field(..., description="Action proposée (ex: delete, keep)")
-    confidence: float = Field(..., ge=0.0, le=1.0, description="Score de confiance de la décision")
-    status: FilterStatus = Field(..., description="Statut du filtre heuristique")
-    has_attachments: bool = Field(default=False, description="Présence de pièces jointes")
-    thread_message_count: int = Field(default=1, ge=1, description="Nombre de messages dans le fil")
+    email_id: str = Field(..., description="Unique email identifier")
+    action: str = Field(..., description="Proposed action (e.g. delete, keep)")
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Decision confidence score")
+    status: FilterStatus = Field(..., description="Heuristic filter status")
+    has_attachments: bool = Field(default=False, description="Whether attachments are present")
+    thread_message_count: int = Field(default=1, ge=1, description="Number of messages in the thread")
     category: Optional[str] = Field(default=None, description="Proposed category / label (e.g. Invoices/Acme)")
 
 
 class DeletionGuardianResult(BaseModel):
-    """Sortie du DeletionGuardianAgent : action finale et motif."""
+    """DeletionGuardianAgent output: final action and rationale."""
 
-    email_id: str = Field(..., description="Identifiant de l'email")
-    final_action: FinalAction = Field(..., description="trash ou archive")
-    suggested_label: Optional[str] = Field(default=None, description="Label à appliquer si archive")
+    email_id: str = Field(..., description="Email identifier")
+    final_action: FinalAction = Field(..., description="trash or archive")
+    suggested_label: Optional[str] = Field(default=None, description="Label to apply when archiving")
     block_reasons: list[str] = Field(
         default_factory=list,
-        description="Raisons pour lesquelles la corbeille a été refusée (vide si trash autorisé)",
+        description="Why trash was refused (empty when trash is allowed)",
     )
 
 
@@ -48,10 +48,10 @@ def is_critical_category(
     critical_categories: Optional[frozenset[str]] = None,
 ) -> bool:
     """
-    Retourne True si la catégorie est critique (aucune suppression autorisée).
+    Return True if the category is critical (no deletion allowed).
 
-    Une catégorie est critique si son nom ou le préfixe (ex: Invoices/Acme)
-    est dans critical_categories (ou CRITICAL_CATEGORIES par défaut).
+    A category is critical if its name or top-level prefix (e.g. Invoices/Acme)
+    is in critical_categories (or CRITICAL_CATEGORIES by default).
     """
     critical = critical_categories if critical_categories is not None else CRITICAL_CATEGORIES
     if not category or not category.strip():

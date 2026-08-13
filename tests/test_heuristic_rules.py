@@ -1,4 +1,4 @@
-"""Tests des règles heuristiques (Strategy)."""
+"""Tests for heuristic rules (Strategy)."""
 
 from email_classificator.domain import (
     EmailFilterInput,

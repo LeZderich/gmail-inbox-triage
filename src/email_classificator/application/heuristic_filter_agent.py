@@ -1,4 +1,4 @@
-"""HeuristicFilterAgent : décide PROTECTED / CANDIDATE_FOR_DELETION / NEEDS_AI via une chaîne de règles."""
+"""HeuristicFilterAgent: decide PROTECTED / CANDIDATE_FOR_DELETION / NEEDS_AI via a rule chain."""
 
 from email_classificator.domain.heuristic_models import (
     EmailFilterInput,
@@ -14,11 +14,11 @@ from email_classificator.domain.heuristic_rules import (
 
 class HeuristicFilterAgent:
     """
-    Agent de filtrage heuristique (Chain of Responsibility).
+    Heuristic filter agent (Chain of Responsibility).
 
-    - Toute règle de protection qui matche → PROTECTED (matched_rules renseigné).
-    - Aucune protection, mais une règle "candidate for deletion" matche → CANDIDATE_FOR_DELETION.
-    - Sinon → NEEDS_AI (zéro faux négatif : en cas de doute, on ne supprime pas).
+    - Any matching protection rule → PROTECTED (matched_rules populated).
+    - No protection, but a candidate-for-deletion rule matches → CANDIDATE_FOR_DELETION.
+    - Otherwise → NEEDS_AI (zero false negatives: when in doubt, do not trash).
     """
 
     def __init__(
@@ -28,9 +28,9 @@ class HeuristicFilterAgent:
     ):
         """
         Args:
-            rules: Règles de protection (ordre d'évaluation). Si None, utilise default_protection_rules().
-            candidate_for_deletion_rules: Règles optionnelles qui marquent un email comme CANDIDATE_FOR_DELETION
-                (évaluées seulement si aucune règle de protection ne matche).
+            rules: Protection rules (evaluation order). If None, uses default_protection_rules().
+            candidate_for_deletion_rules: Optional rules that mark mail as CANDIDATE_FOR_DELETION
+                (evaluated only when no protection rule matches).
         """
         self._rules: list[HeuristicRule] = rules if rules is not None else default_protection_rules()
         self._candidate_rules: list[HeuristicRule] = (
@@ -41,9 +41,9 @@ class HeuristicFilterAgent:
 
     def evaluate(self, email: EmailFilterInput) -> HeuristicFilterResult:
         """
-        Évalue un email et retourne le statut + les règles matchées.
+        Evaluate an email and return status + matched rules.
 
-        Contrainte : zéro faux négatif → en cas de doute, statut NEEDS_AI (pas de suppression).
+        Constraint: zero false negatives → when in doubt, status NEEDS_AI (no trash).
         """
         matched_rules: list[str] = []
 
@@ -73,12 +73,12 @@ class HeuristicFilterAgent:
         )
 
     def add_rule(self, rule: HeuristicRule, index: int | None = None) -> None:
-        """Ajoute une règle de protection. Si index est donné, insère à cette position."""
+        """Add a protection rule. If index is given, insert at that position."""
         if index is not None:
             self._rules.insert(index, rule)
         else:
             self._rules.append(rule)
 
     def add_candidate_rule(self, rule: HeuristicRule) -> None:
-        """Ajoute une règle pour CANDIDATE_FOR_DELETION (extensibilité)."""
+        """Add a CANDIDATE_FOR_DELETION rule (extensibility)."""
         self._candidate_rules.append(rule)

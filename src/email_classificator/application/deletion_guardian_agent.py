@@ -1,4 +1,4 @@
-"""DeletionGuardianAgent : empêche toute suppression dangereuse (corbeille uniquement si critères stricts)."""
+"""DeletionGuardianAgent: block unsafe deletes (trash only when strict criteria pass)."""
 
 import logging
 from typing import Optional
@@ -17,20 +17,20 @@ logger = logging.getLogger(__name__)
 
 class DeletionGuardianAgent:
     """
-    Agent déterministe (sans IA) qui décide si un email peut aller en corbeille.
+    Deterministic (non-AI) agent that decides whether an email may go to trash.
 
-    Corbeille autorisée uniquement si TOUTES les conditions sont remplies :
+    Trash is allowed only when ALL conditions hold:
     - action == "delete"
     - confidence >= 0.9
     - status != protected
-    - pas de pièce jointe
-    - pas de thread (thread_message_count == 1)
-    - pas de catégorie critique
+    - no attachment
+    - not a thread (thread_message_count == 1)
+    - not a critical category
 
-    Sinon : archive + label approprié.
+    Otherwise: archive + appropriate label.
     """
 
-    # Seuil de confiance minimal pour autoriser la corbeille
+    # Minimum confidence required to allow trash
     TRASH_CONFIDENCE_THRESHOLD: float = 0.9
 
     def __init__(
@@ -42,9 +42,7 @@ class DeletionGuardianAgent:
         self._critical_categories = critical_categories if critical_categories is not None else CRITICAL_CATEGORIES
 
     def evaluate(self, input_data: DeletionGuardianInput) -> DeletionGuardianResult:
-        """
-        Évalue si l'email peut aller en corbeille. Log détaillé de chaque critère.
-        """
+        """Evaluate whether the email may go to trash. Logs each criterion."""
         email_id = input_data.email_id
         block_reasons: list[str] = []
 
@@ -66,7 +64,7 @@ class DeletionGuardianAgent:
             block_reasons.append(reason)
             logger.debug("DeletionGuardianAgent | email_id=%s | BLOCK: %s", email_id, reason)
 
-        # 2. confidence >= seuil
+        # 2. confidence >= threshold
         if input_data.confidence < self._confidence_threshold:
             reason = "confidence %.2f < threshold %.2f" % (
                 input_data.confidence,
@@ -81,19 +79,19 @@ class DeletionGuardianAgent:
             block_reasons.append(reason)
             logger.debug("DeletionGuardianAgent | email_id=%s | BLOCK: %s", email_id, reason)
 
-        # 4. pas de pièce jointe
+        # 4. no attachment
         if input_data.has_attachments:
             reason = "has attachments"
             block_reasons.append(reason)
             logger.debug("DeletionGuardianAgent | email_id=%s | BLOCK: %s", email_id, reason)
 
-        # 5. pas de thread (un seul message dans le fil)
+        # 5. not a thread (single message only)
         if input_data.thread_message_count > 1:
             reason = f"thread has {input_data.thread_message_count} messages (not single message)"
             block_reasons.append(reason)
             logger.debug("DeletionGuardianAgent | email_id=%s | BLOCK: %s", email_id, reason)
 
-        # 6. pas de catégorie critique
+        # 6. not a critical category
         if is_critical_category(input_data.category, self._critical_categories):
             reason = f"critical category: {input_data.category!r}"
             block_reasons.append(reason)
@@ -113,7 +111,7 @@ class DeletionGuardianAgent:
                 block_reasons=[],
             )
 
-        # Sinon : archive + label approprié
+        # Otherwise: archive + appropriate label
         suggested_label = input_data.category if input_data.category else "Guardian-Archived"
         logger.info(
             "DeletionGuardianAgent | email_id=%s | DECISION: ARCHIVE | suggested_label=%s | block_reasons=%s",

@@ -1,4 +1,4 @@
-"""Règles heuristiques pour le filtre (Strategy pattern). Chaque règle est indépendante et extensible."""
+"""Heuristic filter rules (Strategy pattern). Each rule is independent and extensible."""
 
 from abc import ABC, abstractmethod
 import re
@@ -16,7 +16,7 @@ class HeuristicRule(ABC):
     @property
     @abstractmethod
     def rule_name(self) -> str:
-        """Nom unique de la règle (pour matched_rules)."""
+        """Unique rule name (for matched_rules)."""
         ...
 
     @abstractmethod
@@ -37,7 +37,7 @@ class AttachmentRule(HeuristicRule):
 
 
 class ThreadSizeRule(HeuristicRule):
-    """Thread avec plus d'un message → PROTECTED."""
+    """Thread with more than one message → PROTECTED."""
 
     @property
     def rule_name(self) -> str:
@@ -48,11 +48,11 @@ class ThreadSizeRule(HeuristicRule):
 
 
 class InvoiceKeywordRule(HeuristicRule):
-    """Mots-clés facture / invoice / reçu / receipt / bill (FR + EN) → PROTECTED."""
+    """Invoice / receipt / bill keywords (FR + EN) → PROTECTED."""
 
-    # FR + EN, normalisé en minuscules pour recherche insensible à la casse
+    # FR + EN, lowercased for case-insensitive search
     KEYWORDS = frozenset({
-        # Français
+        # French
         "facture",
         "factures",
         "facturation",
@@ -70,7 +70,7 @@ class InvoiceKeywordRule(HeuristicRule):
         "billing",
     })
 
-    # Pattern pour matcher des mots entiers (éviter "billboard" pour "bill")
+    # Whole-word match (avoid "billboard" for "bill")
     _word_re = re.compile(r"\b\w+\b", re.IGNORECASE)
 
     @property
@@ -86,23 +86,23 @@ class InvoiceKeywordRule(HeuristicRule):
 
 
 class GovernmentMilitaryDomainRule(HeuristicRule):
-    """Domaines gouvernementaux / armée → PROTECTED."""
+    """Government / military domains → PROTECTED."""
 
-    # Suffixes ou domaines connus (FR, EN, internationaux)
+    # Known suffixes / domains (FR, EN, international)
     PROTECTED_DOMAIN_PATTERNS = (
         re.compile(r"\.gov\.uk$", re.IGNORECASE),
         re.compile(r"\.gov\.scot$", re.IGNORECASE),
         re.compile(r"\.gov\.wales$", re.IGNORECASE),
         re.compile(r"\.llyw\.cymru$", re.IGNORECASE),
-        re.compile(r"\.gov$", re.IGNORECASE),           # .gov (USA, etc.)
-        re.compile(r"\.gouv\.fr$", re.IGNORECASE),     # France
-        re.compile(r"\.gouv\.", re.IGNORECASE),        # *.gouv.*
-        re.compile(r"^gouv\.", re.IGNORECASE),         # gouv.fr
-        re.compile(r"\.mil$", re.IGNORECASE),          # US military
-        re.compile(r"\.armee\.", re.IGNORECASE),       # France (min. armées)
+        re.compile(r"\.gov$", re.IGNORECASE),  # .gov (USA, etc.)
+        re.compile(r"\.gouv\.fr$", re.IGNORECASE),  # France
+        re.compile(r"\.gouv\.", re.IGNORECASE),  # *.gouv.*
+        re.compile(r"^gouv\.", re.IGNORECASE),  # gouv.fr
+        re.compile(r"\.mil$", re.IGNORECASE),  # US military
+        re.compile(r"\.armee\.", re.IGNORECASE),  # France (armed forces)
         re.compile(r"\.defense\.gov", re.IGNORECASE),
-        re.compile(r"\.mod\.gov\.uk$", re.IGNORECASE), # UK Ministry of Defence
-        re.compile(r"^gov\.", re.IGNORECASE),          # gov.xxx
+        re.compile(r"\.mod\.gov\.uk$", re.IGNORECASE),  # UK Ministry of Defence
+        re.compile(r"^gov\.", re.IGNORECASE),  # gov.xxx
         re.compile(r"^mail\.mil$", re.IGNORECASE),
     )
 
@@ -204,7 +204,7 @@ class CommercialAdRule(HeuristicRule):
 
 
 def default_protection_rules() -> list[HeuristicRule]:
-    """Liste par défaut des règles de protection (ordre d'évaluation)."""
+    """Default protection rules (evaluation order)."""
     return [
         AttachmentRule(),
         ThreadSizeRule(),

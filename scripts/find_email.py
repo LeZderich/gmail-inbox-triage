@@ -17,22 +17,22 @@ def main():
     creds = get_gmail_credentials()
     service = build("gmail", "v1", credentials=creds)
 
-    # Chercher partout (inbox, trash, spam, all mail)
+    # Search everywhere (inbox, trash, spam, all mail)
     queries = [
-        f'filename:"{SEARCH_TERM}"',  # Recherche par nom de fichier
-        f'has:attachment "{SEARCH_TERM}"',  # Backup: sujet/corps + pièce jointe
+        f'filename:"{SEARCH_TERM}"',  # Search by filename
+        f'has:attachment "{SEARCH_TERM}"',  # Fallback: subject/body + attachment
     ]
 
     found = []
 
     for query in queries:
-        print(f"\n🔍 Recherche: {query}")
-        
-        # Chercher dans tous les emails (y compris corbeille)
+        print(f"\nSearch: {query}")
+
+        # Search all mail (including trash)
         for include_trash in [False, True]:
             label = "TRASH" if include_trash else "ALL"
-            print(f"   -> Dans: {label}")
-            
+            print(f"   -> In: {label}")
+
             try:
                 if include_trash:
                     results = service.users().messages().list(
@@ -49,54 +49,54 @@ def main():
                     ).execute()
 
                 messages = results.get("messages", [])
-                
+
                 for msg in messages:
                     if msg["id"] not in [f["id"] for f in found]:
-                        # Récupérer les détails
+                        # Fetch details
                         full = service.users().messages().get(
                             userId="me", id=msg["id"], format="metadata",
                             metadataHeaders=["Subject", "From", "Date"]
                         ).execute()
-                        
+
                         headers = {h["name"]: h["value"] for h in full.get("payload", {}).get("headers", [])}
                         labels = full.get("labelIds", [])
-                        
+
                         found.append({
                             "id": msg["id"],
-                            "subject": headers.get("Subject", "(sans sujet)"),
+                            "subject": headers.get("Subject", "(no subject)"),
                             "from": headers.get("From", "?"),
                             "date": headers.get("Date", "?"),
                             "in_trash": "TRASH" in labels,
                             "labels": labels
                         })
-                        
-            except Exception as e:
-                print(f"   Erreur: {e}")
 
-    # Afficher les résultats
+            except Exception as e:
+                print(f"   Error: {e}")
+
+    # Print results
     print("\n" + "=" * 60)
     if not found:
-        print("❌ Aucun email trouvé avec cette pièce jointe.")
+        print("No email found with this attachment.")
     else:
-        print(f"✅ {len(found)} email(s) trouvé(s):\n")
+        print(f"{len(found)} email(s) found:\n")
         for i, email in enumerate(found, 1):
-            status = "🗑️ CORBEILLE" if email["in_trash"] else "📧 ACTIF"
+            status = "TRASH" if email["in_trash"] else "ACTIVE"
             print(f"{i}. {status}")
             print(f"   ID: {email['id']}")
-            print(f"   De: {email['from']}")
-            print(f"   Sujet: {email['subject']}")
+            print(f"   From: {email['from']}")
+            print(f"   Subject: {email['subject']}")
             print(f"   Date: {email['date']}")
             print(f"   Labels: {', '.join(email['labels'])}")
             print()
-        
-        # Instructions pour restaurer
+
+        # Restore hints
         trash_emails = [e for e in found if e["in_trash"]]
         if trash_emails:
             print("=" * 60)
-            print("Pour restaurer un email de la corbeille, utilise cet ID:")
+            print("To restore an email from trash, use this ID:")
             for e in trash_emails:
                 print(f"  {e['id']}")
-            print("\nOu va dans Gmail > Corbeille et cherche le sujet.")
+            print("\nOr open Gmail > Trash and search by subject.")
 
 
 if __name__ == "__main__":

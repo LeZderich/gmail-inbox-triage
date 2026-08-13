@@ -1,11 +1,11 @@
 """
-Orchestrateur du pipeline de traitement des emails.
+Email processing pipeline orchestrator.
 
-Pipeline : Fetch → HeuristicFilter → AI Classification → DeletionGuardian → LabelManager
-- One-shot : exécution jusqu'à Inbox = 0
-- Mode dry-run configurable
-- Checkpoint après chaque lot
-- Logs structurés et exploitables
+Pipeline: Fetch → HeuristicFilter → AI Classification → DeletionGuardian → LabelManager
+- One-shot: run until Inbox = 0
+- Configurable dry-run mode
+- Checkpoint after each batch
+- Structured, actionable logs
 """
 
 import json
@@ -42,7 +42,7 @@ def _is_allowed_label(label_name: str) -> bool:
 
 
 class PipelineCheckpoint:
-    """État sauvegardé du pipeline (reprise / audit)."""
+    """Saved pipeline state (resume / audit)."""
 
     def __init__(
         self,
@@ -79,13 +79,13 @@ class PipelineCheckpoint:
 
 class EmailProcessingPipeline:
     """
-    Orchestrateur : coordonne Fetch, HeuristicFilter, AI Classification, DeletionGuardian, LabelManager.
+    Orchestrator: Fetch, HeuristicFilter, AI Classification, DeletionGuardian, LabelManager.
 
-    Contraintes :
-    - One-shot : traite jusqu'à ce que la boîte de réception soit vide (Inbox = 0).
-    - Dry-run : aucun move_to_trash ni add_label si activé.
-    - Checkpoint : sauvegarde l'état après chaque lot.
-    - Logs : logger dédié "email_classificator.pipeline" avec étapes claires.
+    Constraints:
+    - One-shot: process until the inbox is empty (Inbox = 0).
+    - Dry-run: skip move_to_trash and add_label when enabled.
+    - Checkpoint: save state after each batch.
+    - Logs: dedicated "email_classificator.pipeline" logger with clear steps.
     """
 
     def __init__(
@@ -120,8 +120,8 @@ class EmailProcessingPipeline:
 
     def run_until_inbox_empty(self) -> PipelineCheckpoint:
         """
-        Exécution one-shot : traite les emails par lots jusqu'à ce qu'il n'y en ait plus dans l'Inbox.
-        Sauvegarde un checkpoint après chaque lot.
+        One-shot run: process emails in batches until the inbox query is empty.
+        Saves a checkpoint after each batch.
         """
         logger.info(
             "PIPELINE_START | dry_run=%s | batch_size=%s | query=%s",
@@ -161,7 +161,7 @@ class EmailProcessingPipeline:
         return self._checkpoint
 
     def _process_one(self, summary: EmailSummary) -> None:
-        """Traite un email : HeuristicFilter → (AI si besoin) → DeletionGuardian → LabelManager / Trash."""
+        """Process one email: HeuristicFilter → (AI if needed) → DeletionGuardian → LabelManager / Trash."""
         email_id = summary.id
 
         # —— HeuristicFilter ——
@@ -279,7 +279,7 @@ class EmailProcessingPipeline:
         self._label_manager.archive_message(email_id)
 
     def _save_checkpoint(self) -> None:
-        """Sauvegarde l'état courant dans le fichier checkpoint (sauf si skip_checkpoint)."""
+        """Save current state to the checkpoint file (unless skip_checkpoint)."""
         if self._skip_checkpoint or self._checkpoint_path is None:
             return
         try:
@@ -290,7 +290,7 @@ class EmailProcessingPipeline:
             logger.warning("CHECKPOINT_SAVE_FAILED | path=%s | error=%s", self._checkpoint_path, e)
 
     def load_checkpoint(self) -> Optional[PipelineCheckpoint]:
-        """Charge l'état depuis le fichier checkpoint (pour reprise manuelle si besoin)."""
+        """Load state from the checkpoint file (manual resume if needed)."""
         if self._checkpoint_path is None or not self._checkpoint_path.exists():
             return None
         try:
@@ -301,5 +301,3 @@ class EmailProcessingPipeline:
         except (OSError, json.JSONDecodeError) as e:
             logger.warning("CHECKPOINT_LOAD_FAILED | path=%s | error=%s", self._checkpoint_path, e)
             return None
-
-
