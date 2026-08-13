@@ -1,7 +1,7 @@
 """Composition helper wires the default heuristic lists."""
 
-from email_classificator.application.factory import build_heuristic_filter
-from email_classificator.domain.heuristic_models import EmailFilterInput, FilterStatus
+from gmail_inbox_triage.application.factory import build_heuristic_filter
+from gmail_inbox_triage.domain.heuristic_models import EmailFilterInput, FilterStatus
 
 
 def test_build_heuristic_filter_marks_newsletter_as_deletion_candidate():

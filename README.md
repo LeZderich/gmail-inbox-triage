@@ -1,4 +1,4 @@
-# Email Classificator AI
+# Gmail Inbox Triage
 
 One-shot Gmail inbox triage: classify mail with a **local LLM** (LM Studio by default, Ollama optional), apply a small set of Gmail labels, and move everything else to **Trash** (never permanently deleted).
 
@@ -98,17 +98,17 @@ The first run opens a browser for consent and writes `token.json`. Both files ar
 
 ```bash
 # Preview only — no labels, no trash
-email-classificator --dry-run
+gmail-inbox-triage --dry-run
 
 # Same via module
-python -m email_classificator.main --dry-run
+python -m gmail_inbox_triage.main --dry-run
 
 # Real run (inbox → labels / trash)
-email-classificator
+gmail-inbox-triage
 
 # Extra options
-email-classificator --dry-run --no-checkpoint
-email-classificator --checkpoint-path .checkpoint.json --log-level DEBUG
+gmail-inbox-triage --dry-run --no-checkpoint
+gmail-inbox-triage --checkpoint-path .checkpoint.json --log-level DEBUG
 ```
 
 Progress is written to `.checkpoint.json` after each batch (`fetched`, `protected`, `needs_ai`, `trashed`, `labeled`). That file is for audit; a new run starts from the current inbox rather than replaying the checkpoint.
@@ -144,7 +144,7 @@ Copy `.env.example` to `.env`. Variables that the code actually reads:
 ## Project layout
 
 ```
-src/email_classificator/
+src/gmail_inbox_triage/
   main.py                 CLI entry point (parse, compose, run)
   config/settings.py      Env + fixed categories
   domain/                 Models, ports, heuristic rules, guardian models

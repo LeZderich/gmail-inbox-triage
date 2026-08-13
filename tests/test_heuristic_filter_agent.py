@@ -1,12 +1,12 @@
 """Tests for HeuristicFilterAgent (Chain of Responsibility)."""
 
-from email_classificator.domain import (
+from gmail_inbox_triage.domain import (
     AttachmentRule,
     EmailFilterInput,
     FilterStatus,
     HeuristicRule,
 )
-from email_classificator.application import HeuristicFilterAgent
+from gmail_inbox_triage.application import HeuristicFilterAgent
 
 
 def test_protected_has_attachments():

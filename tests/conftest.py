@@ -4,4 +4,4 @@ import os
 
 # Public example keep-list only — never inherit FIXED_CATEGORIES from a local .env.
 os.environ.pop("FIXED_CATEGORIES", None)
-os.environ["EMAIL_CLASSIFICATOR_SKIP_DOTENV"] = "1"
+os.environ["GMAIL_INBOX_TRIAGE_SKIP_DOTENV"] = "1"

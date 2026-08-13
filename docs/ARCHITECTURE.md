@@ -7,7 +7,7 @@ For setup, dry-run, and secrets, see [README.md](../README.md) and [CONTRIBUTING
 ## Runtime path
 
 ```
-email-classificator  (email_classificator.main:main)
+gmail-inbox-triage  (gmail_inbox_triage.main:main)
   → EmailProcessingPipeline.run_until_inbox_empty()
       → EmailRepository.list_batch(..., query=inbox_query)
       → HeuristicFilterAgent

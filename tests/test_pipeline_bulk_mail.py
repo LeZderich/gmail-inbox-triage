@@ -2,9 +2,9 @@
 
 from unittest.mock import MagicMock
 
-from email_classificator.application.deletion_guardian_agent import DeletionGuardianAgent
-from email_classificator.application.pipeline import EmailProcessingPipeline
-from email_classificator.domain import EmailSummary, FilterStatus, HeuristicFilterResult
+from gmail_inbox_triage.application.deletion_guardian_agent import DeletionGuardianAgent
+from gmail_inbox_triage.application.pipeline import EmailProcessingPipeline
+from gmail_inbox_triage.domain import EmailSummary, FilterStatus, HeuristicFilterResult
 
 
 def test_newsletter_candidate_skips_classifier_and_trashes():

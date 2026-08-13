@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve this Gmail triage tool. The live path is `email-classificator` → `EmailProcessingPipeline`. Do not reintroduce a second orchestrator or dynamic Gmail labels.
+Thank you for helping improve this Gmail triage tool. The live path is `gmail-inbox-triage` → `EmailProcessingPipeline`. Do not reintroduce a second orchestrator or dynamic Gmail labels.
 
 ## Setup
 
@@ -33,7 +33,7 @@ mypy src
 Before a real mailbox run:
 
 ```bash
-email-classificator --dry-run
+gmail-inbox-triage --dry-run
 ```
 
 The CLI moves mail to Gmail Trash (never permanent delete) and applies only the fixed category labels. Always preview decisions first.

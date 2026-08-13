@@ -3,10 +3,10 @@
 import logging
 from unittest.mock import MagicMock
 
-from email_classificator.application.pipeline import EmailProcessingPipeline
-from email_classificator.domain.deletion_guardian import DeletionGuardianResult, FinalAction
-from email_classificator.domain.heuristic_models import FilterStatus, HeuristicFilterResult
-from email_classificator.domain.models import Action, Category, ClassificationResult, EmailSummary
+from gmail_inbox_triage.application.pipeline import EmailProcessingPipeline
+from gmail_inbox_triage.domain.deletion_guardian import DeletionGuardianResult, FinalAction
+from gmail_inbox_triage.domain.heuristic_models import FilterStatus, HeuristicFilterResult
+from gmail_inbox_triage.domain.models import Action, Category, ClassificationResult, EmailSummary
 
 
 def _summary(email_id: str = "msg1") -> EmailSummary:
@@ -61,7 +61,7 @@ def test_unallowed_label_trashes_even_when_guardian_archives(caplog):
         block_reasons=["confidence 0.50 < threshold 0.90"],
     )
     pipeline, repository, label_manager = _pipeline(guardian=guardian)
-    caplog.set_level(logging.INFO, logger="email_classificator.pipeline")
+    caplog.set_level(logging.INFO, logger="gmail_inbox_triage.pipeline")
     pipeline._process_one(_summary())
     repository.move_to_trash.assert_called_once_with("msg1")
     label_manager.ensure_label.assert_not_called()
@@ -94,7 +94,7 @@ def test_unallowed_label_dry_run_does_not_call_trash(caplog):
     )
     pipeline, repository, label_manager = _pipeline(guardian=guardian)
     pipeline._dry_run = True
-    caplog.set_level(logging.INFO, logger="email_classificator.pipeline")
+    caplog.set_level(logging.INFO, logger="gmail_inbox_triage.pipeline")
     pipeline._process_one(_summary())
     repository.move_to_trash.assert_not_called()
     label_manager.ensure_label.assert_not_called()
@@ -110,7 +110,7 @@ def test_guardian_trash_still_trashes_allowed_category(caplog):
         block_reasons=[],
     )
     pipeline, repository, label_manager = _pipeline(guardian=guardian)
-    caplog.set_level(logging.INFO, logger="email_classificator.pipeline")
+    caplog.set_level(logging.INFO, logger="gmail_inbox_triage.pipeline")
     pipeline._process_one(_summary())
     repository.move_to_trash.assert_called_once_with("msg1")
     label_manager.ensure_label.assert_not_called()

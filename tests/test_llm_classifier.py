@@ -4,17 +4,17 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from email_classificator.adapters.llm.factory import build_email_classifier
-from email_classificator.adapters.llm.models import AgentAction
-from email_classificator.adapters.llm.postprocess import (
+from gmail_inbox_triage.adapters.llm.factory import build_email_classifier
+from gmail_inbox_triage.adapters.llm.models import AgentAction
+from gmail_inbox_triage.adapters.llm.postprocess import (
     extract_json,
     parse_model_output,
     to_classification_result,
 )
-from email_classificator.adapters.llm.prompts import build_prompt
-from email_classificator.adapters.lmstudio.classifier import LmStudioClassifier, LmStudioEmailClassifier
-from email_classificator.adapters.ollama.classifier import OllamaEmailClassifier
-from email_classificator.domain.models import Action, Email
+from gmail_inbox_triage.adapters.llm.prompts import build_prompt
+from gmail_inbox_triage.adapters.lmstudio.classifier import LmStudioClassifier, LmStudioEmailClassifier
+from gmail_inbox_triage.adapters.ollama.classifier import OllamaEmailClassifier
+from gmail_inbox_triage.domain.models import Action, Email
 
 
 def test_extract_json_strips_think_tags_and_markdown():
@@ -102,7 +102,7 @@ def test_lmstudio_chat_completions_roundtrip():
     mock_client.post.return_value = response
 
     with patch(
-        "email_classificator.adapters.lmstudio.classifier.httpx.Client",
+        "gmail_inbox_triage.adapters.lmstudio.classifier.httpx.Client",
         return_value=mock_client,
     ):
         agent = LmStudioClassifier(retry_count=0, model="qwen/qwen3-14b")
@@ -152,7 +152,7 @@ def test_lmstudio_email_classifier_port():
         label_ids=(),
     )
     with patch(
-        "email_classificator.adapters.lmstudio.classifier.httpx.Client",
+        "gmail_inbox_triage.adapters.lmstudio.classifier.httpx.Client",
         return_value=mock_client,
     ):
         mapped = LmStudioEmailClassifier(retry_count=0).classify(email)

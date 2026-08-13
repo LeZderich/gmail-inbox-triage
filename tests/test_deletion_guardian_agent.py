@@ -1,12 +1,12 @@
 """Tests for DeletionGuardianAgent (deterministic, no AI)."""
 
-from email_classificator.domain import (
+from gmail_inbox_triage.domain import (
     DeletionGuardianInput,
     FinalAction,
     FilterStatus,
     is_critical_category,
 )
-from email_classificator.application import DeletionGuardianAgent
+from gmail_inbox_triage.application import DeletionGuardianAgent
 
 
 def _input(

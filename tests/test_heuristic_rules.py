@@ -1,6 +1,6 @@
 """Tests for heuristic rules (Strategy)."""
 
-from email_classificator.domain import (
+from gmail_inbox_triage.domain import (
     EmailFilterInput,
     AttachmentRule,
     CommercialAdRule,

@@ -2,13 +2,13 @@
 """Personal Gmail search helper — not a product command.
 
 This script is not installed as a console entry point and is not part of
-email-classificator. It hardcodes a search term for local debugging.
+gmail-inbox-triage. It hardcodes a search term for local debugging.
 Do not treat it as supported public API.
 """
 
 import base64
 from googleapiclient.discovery import build
-from email_classificator.adapters.gmail.auth import get_gmail_credentials
+from gmail_inbox_triage.adapters.gmail.auth import get_gmail_credentials
 
 SEARCH_TERM = "example-attachment"
 

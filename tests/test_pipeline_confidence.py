@@ -2,10 +2,10 @@
 
 from unittest.mock import MagicMock
 
-from email_classificator.application.pipeline import EmailProcessingPipeline
-from email_classificator.domain.deletion_guardian import DeletionGuardianResult, FinalAction
-from email_classificator.domain.heuristic_models import FilterStatus, HeuristicFilterResult
-from email_classificator.domain.models import Action, Category, ClassificationResult, EmailSummary
+from gmail_inbox_triage.application.pipeline import EmailProcessingPipeline
+from gmail_inbox_triage.domain.deletion_guardian import DeletionGuardianResult, FinalAction
+from gmail_inbox_triage.domain.heuristic_models import FilterStatus, HeuristicFilterResult
+from gmail_inbox_triage.domain.models import Action, Category, ClassificationResult, EmailSummary
 
 
 def test_pipeline_passes_llm_confidence_to_guardian():
