@@ -54,9 +54,19 @@ Example keep-list in `config/settings.py` as `FIXED_CATEGORIES` (override with t
 | `Invoices` | Always kept; sub-labels such as `Invoices/Acme` |
 | `Applications` | Critical — real hiring threads only |
 | `Government` | Critical |
-| `Hosting` | Sender must match the organization |
-| `Work` | Sender must match the organization |
+| `Hosting` | Sender must match `DOMAIN_STRICT_CATEGORIES` |
+| `Work` | Sender must match `DOMAIN_STRICT_CATEGORIES` |
 | `Finance` | Critical |
+
+### Domain-strict categories
+
+`DOMAIN_STRICT_CATEGORIES` in `config/settings.py` is a `dict[str, str]`: category name → required sender substring. It is applied in `adapters/llm/postprocess.py` (`apply_domain_strictness`) after the model JSON is parsed:
+
+1. If the suggested category is not in the dict → leave the result unchanged.
+2. If the substring appears in the From address (case-insensitive) → keep the category.
+3. Otherwise → rewrite the category to `Uncategorized` (action/confidence preserved). The pipeline then usually trashes that message via the unallowed-label gate.
+
+Public placeholders: `Hosting` → `example-host`, `Work` → `example-work`. Not loaded from `.env`; edit the dict locally and do not commit personal domains.
 
 ## How to extend (without editing the pipeline)
 
@@ -64,6 +74,7 @@ Example keep-list in `config/settings.py` as `FIXED_CATEGORIES` (override with t
 - **New local LLM backend** — implement `EmailClassifier` and add a branch in `adapters/llm/factory.py` (`build_email_classifier()`). Reuse `adapters/llm/` prompt and parse helpers.
 - **New mail source** — implement `EmailRepository` (and usually `LabelManager`).
 - **New fixed category** — add the name to `FIXED_CATEGORIES` (env or settings). Critical-trash protection follows that list.
+- **Domain-strict sender gate** — add or change an entry in `DOMAIN_STRICT_CATEGORIES` in `config/settings.py`.
 
 ## What this is not
 

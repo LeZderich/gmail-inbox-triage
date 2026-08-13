@@ -39,7 +39,7 @@ Conduct. They may remove, edit, or reject comments, commits, code, issues, and
 other contributions that are not aligned with this Code of Conduct.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the maintainers privately (see `SECURITY.md` / git history). All
+reported to the repository owner privately (see `SECURITY.md`). All
 complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution

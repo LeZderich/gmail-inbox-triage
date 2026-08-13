@@ -27,7 +27,10 @@ FIXED_CATEGORIES = _env_csv(
     "Invoices,Applications,Government,Hosting,Work,Finance",
 )
 
-# Category -> substring that must appear in the sender address.
+# Category -> substring that must appear in the sender address (case-insensitive).
+# After the LLM suggests one of these categories, postprocess downgrades the
+# label to Uncategorized unless the substring is found in the From address.
+# Public placeholders only — edit this dict locally for real orgs; not an env var.
 DOMAIN_STRICT_CATEGORIES = {
     "Hosting": "example-host",
     "Work": "example-work",

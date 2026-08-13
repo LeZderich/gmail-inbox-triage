@@ -9,7 +9,6 @@ description = "One-shot Gmail triage: local LLM (LM Studio default, Ollama optio
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Philippe Moeckli" }]
 dependencies = [
     "google-auth>=2.23",
     "google-auth-oauthlib>=1.1",

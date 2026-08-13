@@ -27,11 +27,24 @@ The defaults below are **examples** for a public repo. Set `FIXED_CATEGORIES` in
 | `Invoices` | Always kept; sub-labels such as `Invoices/Acme` |
 | `Applications` | Critical — real hiring threads only |
 | `Government` | Critical |
-| `Hosting` | Only if the sender matches that organization |
-| `Work` | Only if the sender matches that organization |
+| `Hosting` | Only if the sender matches `DOMAIN_STRICT_CATEGORIES` |
+| `Work` | Only if the sender matches `DOMAIN_STRICT_CATEGORIES` |
 | `Finance` | Critical |
 
 There is no dynamic category creation. Unknown categories are treated as trash.
+
+### Domain-strict categories
+
+`DOMAIN_STRICT_CATEGORIES` in `src/gmail_inbox_triage/config/settings.py` maps a keep-list label to a **substring** that must appear in the sender address (case-insensitive). After the LLM returns that category, postprocess keeps it only when the substring matches; otherwise the label becomes `Uncategorized` (and is then trashed by the unallowed-label gate unless you also keep that name).
+
+Public defaults are placeholders only:
+
+| Category | Required sender substring |
+| --- | --- |
+| `Hosting` | `example-host` |
+| `Work` | `example-work` |
+
+Edit the dict locally for your organizations (for example `"Hosting": "your-host.com"`). This is **not** an env var — do not commit personal domains.
 
 ### Safety
 
@@ -140,6 +153,8 @@ Copy `.env.example` to `.env`. Variables that the code actually reads:
 | `PIPELINE_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
 | `PIPELINE_INBOX_QUERY` | `in:inbox -in:trash` | Gmail search query |
 | `FIXED_CATEGORIES` | `Invoices,Applications,Government,Hosting,Work,Finance` | Comma-separated keep-list. Put personal labels here in `.env`, not in git. |
+
+`DOMAIN_STRICT_CATEGORIES` is **not** read from the environment. Configure it in `config/settings.py` (see [Domain-strict categories](#domain-strict-categories)).
 
 ## Project layout
 

@@ -12,6 +12,7 @@ This tool reads a Gmail inbox and can move messages to Trash and apply labels. O
 
 ## Reporting a vulnerability
 
-Email the maintainer privately (see `pyproject.toml` authors / git history). Do not file a public GitHub issue for a token leak or an auth bypass.
+Contact the repository owner privately (GitHub security advisory or private message).
+Do not file a public GitHub issue for a token leak or an auth bypass.
 
 If you accidentally committed a token, revoke it in [Google Account permissions](https://myaccount.google.com/permissions) and treat the client secret as compromised.
