@@ -114,6 +114,10 @@ class EmailProcessingPipeline:
         self._skip_checkpoint = skip_checkpoint
         self._checkpoint = PipelineCheckpoint()
 
+    @property
+    def checkpoint(self) -> PipelineCheckpoint:
+        return self._checkpoint
+
     def run_until_inbox_empty(self) -> PipelineCheckpoint:
         """
         Exécution one-shot : traite les emails par lots jusqu'à ce qu'il n'y en ait plus dans l'Inbox.
@@ -127,28 +131,32 @@ class EmailProcessingPipeline:
         )
         next_token: Optional[str] = None
 
-        while True:
-            # —— Fetch ——
-            summaries, next_token = self._repository.list_batch(
-                max_results=self._batch_size,
-                page_token=next_token,
-                query=self._inbox_query,
-            )
-            if not summaries:
-                logger.info("PIPELINE_END | inbox_empty | processed_total=%s", self._checkpoint.processed_count)
-                break
+        try:
+            while True:
+                # —— Fetch ——
+                summaries, next_token = self._repository.list_batch(
+                    max_results=self._batch_size,
+                    page_token=next_token,
+                    query=self._inbox_query,
+                )
+                if not summaries:
+                    logger.info("PIPELINE_END | inbox_empty | processed_total=%s", self._checkpoint.processed_count)
+                    break
 
-            self._checkpoint.stats["fetched"] += len(summaries)
-            logger.info("FETCH | batch_size=%s | next_token=%s", len(summaries), bool(next_token))
+                self._checkpoint.stats["fetched"] += len(summaries)
+                logger.info("FETCH | batch_size=%s | next_token=%s", len(summaries), bool(next_token))
 
-            for summary in summaries:
-                self._process_one(summary)
-                self._checkpoint.processed_count += 1
+                for summary in summaries:
+                    self._process_one(summary)
+                    self._checkpoint.processed_count += 1
 
+                self._save_checkpoint()
+                if not next_token:
+                    logger.info("PIPELINE_END | no_more_pages | processed_total=%s", self._checkpoint.processed_count)
+                    break
+        except KeyboardInterrupt:
             self._save_checkpoint()
-            if not next_token:
-                logger.info("PIPELINE_END | no_more_pages | processed_total=%s", self._checkpoint.processed_count)
-                break
+            raise
 
         return self._checkpoint
 

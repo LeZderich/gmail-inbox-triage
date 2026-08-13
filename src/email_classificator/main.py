@@ -100,12 +100,25 @@ def main() -> int:
         skip_checkpoint=skip_checkpoint,
     )
 
+    logger = logging.getLogger("email_classificator.pipeline")
     try:
         checkpoint = pipeline.run_until_inbox_empty()
         print(f"Done. Processed: {checkpoint.processed_count} | Stats: {checkpoint.stats}")
         return 0
+    except KeyboardInterrupt:
+        checkpoint = pipeline.checkpoint
+        logger.info(
+            "PIPELINE_INTERRUPTED | processed_total=%s | stats=%s",
+            checkpoint.processed_count,
+            checkpoint.stats,
+        )
+        print(
+            f"Interrupted. Processed: {checkpoint.processed_count} | Stats: {checkpoint.stats}",
+            file=sys.stderr,
+        )
+        return 130
     except Exception as e:
-        logging.getLogger("email_classificator.pipeline").exception("PIPELINE_ERROR | %s", e)
+        logger.exception("PIPELINE_ERROR | %s", e)
         return 1
 
 
