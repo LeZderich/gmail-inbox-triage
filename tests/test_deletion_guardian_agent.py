@@ -1,6 +1,5 @@
 """Tests du DeletionGuardianAgent (déterministe, sans IA)."""
 
-import pytest
 from email_classificator.domain import (
     DeletionGuardianInput,
     FinalAction,

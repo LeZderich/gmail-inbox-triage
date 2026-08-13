@@ -68,7 +68,7 @@ class DeletionGuardianAgent:
 
         # 2. confidence >= seuil
         if input_data.confidence < self._confidence_threshold:
-            reason = f"confidence %.2f < threshold %.2f" % (
+            reason = "confidence %.2f < threshold %.2f" % (
                 input_data.confidence,
                 self._confidence_threshold,
             )

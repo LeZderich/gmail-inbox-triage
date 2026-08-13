@@ -1,14 +1,10 @@
 """Tests du HeuristicFilterAgent (Chain of Responsibility)."""
 
-import pytest
 from email_classificator.domain import (
+    AttachmentRule,
     EmailFilterInput,
     FilterStatus,
     HeuristicRule,
-    AttachmentRule,
-    ThreadSizeRule,
-    InvoiceKeywordRule,
-    GovernmentMilitaryDomainRule,
 )
 from email_classificator.application import HeuristicFilterAgent
 

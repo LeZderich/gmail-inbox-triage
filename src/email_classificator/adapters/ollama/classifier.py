@@ -4,7 +4,6 @@ ClassificationAgent using a local Ollama server.
 Reuses shared prompts and post-processing; only the HTTP transport is Ollama-specific.
 """
 
-import os
 import time
 from typing import Any, Optional
 

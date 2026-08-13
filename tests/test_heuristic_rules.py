@@ -1,6 +1,5 @@
 """Tests des règles heuristiques (Strategy)."""
 
-import pytest
 from email_classificator.domain import (
     EmailFilterInput,
     AttachmentRule,
