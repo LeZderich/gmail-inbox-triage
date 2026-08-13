@@ -166,7 +166,7 @@ src/email_classificator/
 tests/                    Heuristic filter, guardian, LLM helpers
 ```
 
-Hexagonal layout: domain ports (`EmailRepository`, `EmailClassifier`, `LabelManager`) with Gmail, LM Studio, and Ollama adapters.
+Hexagonal layout: domain ports (`EmailRepository`, `EmailClassifier`, `LabelManager`) with Gmail, LM Studio, and Ollama adapters. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the live pipeline, ports, and how to add a heuristic or LLM backend.
 
 ## Tests
 

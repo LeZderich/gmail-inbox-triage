@@ -1,34 +1,72 @@
 # Architecture
 
-## Interfaces principales (contrats)
+This document describes the **live** runtime path. The CLI never used `CleanInboxUseCase` or dynamic Gmail labels; those ideas are not part of the product.
 
-| Interface | Fichier | Rôle |
-|-----------|---------|------|
-| `EmailRepository` | `domain/interfaces.py` | Lister des emails, récupérer le corps, déplacer en corbeille, ajouter un label |
-| `EmailClassifier` | `domain/interfaces.py` | Décider action (KEEP/TRASH) + catégorie à partir d’un email |
-| `LabelManager` | `domain/interfaces.py` | Créer/retrouver des labels (fixes + dynamiques), appliquer labels, archiver |
+For setup, dry-run, and secrets, see [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Flux de données
+## Runtime path
 
-1. **CleanInboxUseCase.run()**  
-   Boucle jusqu’à `max_emails` ou fin des messages :
-   - `repository.list_batch(batch_size, page_token)` → liste de `EmailSummary`
-   - Pour chaque résumé : `repository.get_email(summary)` → `Email`
-   - `classifier.classify(email)` → `ClassificationResult`
-   - Si `action == TRASH` → `repository.move_to_trash(id)`
-   - Si `action == KEEP` → `label_manager.ensure_label` / `create_dynamic_label` puis `repository.add_label(id, label_id)`
+```
+email-classificator  (email_classificator.main:main)
+  → EmailProcessingPipeline.run_until_inbox_empty()
+      → EmailRepository.list_batch(..., query=inbox_query)
+      → HeuristicFilterAgent
+      → EmailClassifier          (PROTECTED / NEEDS_AI only)
+      → DeletionGuardianAgent
+      → LabelManager.ensure_label + apply + archive
+        or EmailRepository.move_to_trash
+```
 
-2. **Catégories fixes**  
-   Définies dans `config/settings.py` (FIXED_CATEGORIES).  
-   Cas particulier : **Invoices** → sous-label par expéditeur (ex. Invoices/Amazon).
+Hexagonal layout: the application layer depends on ports in `domain/interfaces.py`. Gmail, LM Studio, and Ollama are adapters. Domain code must not import those libraries.
 
-3. **Catégories dynamiques**  
-   Toute catégorie retournée par le classifieur qui n’est pas dans FIXED_CATEGORIES → `LabelManager.create_dynamic_label(nom)`.
+| Port | File | Role |
+| --- | --- | --- |
+| `EmailRepository` | `domain/interfaces.py` | List a batch (optional Gmail `query`), fetch a full message, move to trash, add a label |
+| `EmailClassifier` | `domain/interfaces.py` | Decide KEEP/TRASH and an optional category |
+| `LabelManager` | `domain/interfaces.py` | Ensure a fixed label exists, apply it, then archive (remove `INBOX`) |
 
-## Points d’extension
+Composition root: `main.py` parses the CLI, loads settings, builds adapters and agents, and runs the pipeline.
 
-- **Nouveau classifieur** : implémenter `EmailClassifier` (ex. autre modèle Ollama, règle métier).
-- **Autre source d’emails** : implémenter `EmailRepository` (ex. IMAP).
-- **Nouvelles catégories fixes** : ajouter un nom dans `FIXED_CATEGORIES` et gérer un cas particulier dans `DefaultBatchProcessor._resolve_label` si besoin.
-- **Règles métier avant LLM** : dans `OllamaEmailClassifier.classify`, conserver les règles de conservation (pièces jointes, etc.) puis appeler le LLM pour le reste.
-- **Détection de groupes similaires** : en post-traitement ou dans le batch processor, grouper par expéditeur/sujet et créer des labels dynamiques dédiés.
+## Processing one message
+
+1. **Fetch** — `list_batch(max_results, page_token, query=inbox_query)`. Default query: `in:inbox -in:trash`. Loop until the inbox page is empty.
+2. **Heuristic filter** — `HeuristicRule.matches()` only answers “does this mail match?”. Outcome comes from which list the rule is on:
+   - `default_protection_rules()` → `PROTECTED` (still classified; never a trash candidate from heuristics)
+   - `default_candidate_deletion_rules()` → `CANDIDATE_FOR_DELETION` (newsletters/ads; skip the LLM)
+   - otherwise → `NEEDS_AI`
+3. **LLM** — only for `PROTECTED` and `NEEDS_AI`. Factory: `build_email_classifier()` (`CLASSIFIER_PROVIDER=lmstudio` by default, or `ollama`). Invalid JSON defaults to keep.
+4. **Deletion guardian** — trash is allowed only when action is `delete`, confidence ≥ 0.9, status is not protected, there are no attachments, the thread is a single message, and the category is not critical.
+5. **Label or trash** — two independent gates (OR):
+   - guardian decided `TRASH`, or
+   - the suggested label is not in `FIXED_CATEGORIES` and is not `Invoices/<company>`
+   - otherwise: `ensure_label` → apply labels → `archive_message` (never remove `INBOX` before the category label exists)
+
+There is **no** `create_dynamic_label`. Unknown categories are trash.
+
+Log stages use stable keys: `PIPELINE_START`, `FETCH`, `HEURISTIC`, `AI_CLASSIFICATION`, `CANDIDATE_FOR_DELETION`, `TRASH` / `TRASH_DRY_RUN`, `LABEL` / `LABEL_DRY_RUN`, `PIPELINE_END`. Trash lines include `reason=` (`guardian`, `unallowed_label`, or heuristic rule names).
+
+## Fixed categories
+
+Defined in `config/settings.py` as `FIXED_CATEGORIES`. Keep `CRITICAL_CATEGORIES` in `domain/deletion_guardian.py` in sync.
+
+| Label | Notes |
+| --- | --- |
+| `Government` | Critical |
+| `Applications` | Critical — real hiring threads only |
+| `Invoices` | Always kept; sub-labels such as `Invoices/Amazon` |
+| `Hosting` | Sender must match Hosting |
+| `Work` | Sender/content must match Work |
+| `Finance` | Critical |
+
+## How to extend (without editing the pipeline)
+
+- **New keep/trash heuristic** — implement `HeuristicRule` in `domain/heuristic_rules.py` and register it in `default_protection_rules()` or `default_candidate_deletion_rules()`. Do not add `if newsletter:` in `pipeline.py`.
+- **New local LLM backend** — implement `EmailClassifier` and add a branch in `adapters/llm/factory.py` (`build_email_classifier()`). Reuse `adapters/llm/` prompt and parse helpers.
+- **New mail source** — implement `EmailRepository` (and usually `LabelManager`).
+- **New fixed category** — add the name to `FIXED_CATEGORIES` (and `CRITICAL_CATEGORIES` if it must never be trashed).
+
+## What this is not
+
+- Not a second pipeline (`CleanInboxUseCase` / `DefaultBatchProcessor` are gone).
+- Not a plugin system or message bus.
+- Not permanent delete. Trash only. `--dry-run` must stay safe.
