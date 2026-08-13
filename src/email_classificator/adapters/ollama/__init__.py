@@ -1,9 +1,5 @@
-"""Ollama adapter for local email classification (ClassificationAgent)."""
+"""Ollama adapter for local email classification."""
 
-from email_classificator.adapters.ollama.agent_models import (
-    AgentAction,
-    AgentClassificationResult,
-)
 from email_classificator.adapters.ollama.classifier import (
     OllamaClassifier,
     OllamaEmailClassifier,
@@ -12,6 +8,4 @@ from email_classificator.adapters.ollama.classifier import (
 __all__ = [
     "OllamaClassifier",
     "OllamaEmailClassifier",
-    "AgentClassificationResult",
-    "AgentAction",
 ]

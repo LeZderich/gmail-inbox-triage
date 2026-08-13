@@ -128,12 +128,12 @@ Copy `.env.example` to `.env`. Variables that the code actually reads:
 | `LMSTUDIO_MODEL` | `qwen/qwen3-14b` | Model id from `lms ls` / `/v1/models` |
 | `LMSTUDIO_TIMEOUT` | `120` | Request timeout (seconds) |
 | `LMSTUDIO_API_KEY` | `lm-studio` | Dummy key; LM Studio accepts any value |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API (`CLASSIFIER_PROVIDER=ollama`). Wins over `EMAIL_CLASSIFIER_OLLAMA_BASE_URL`. |
-| `OLLAMA_MODEL` | `mistral` | Model name (`ollama pull …`). Wins over `EMAIL_CLASSIFIER_OLLAMA_MODEL`. |
-| `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds). Wins over `EMAIL_CLASSIFIER_OLLAMA_TIMEOUT_SECONDS`. |
-| `EMAIL_CLASSIFIER_OLLAMA_RETRY_COUNT` | `3` | Retries after the first attempt (both providers; historical name) |
-| `EMAIL_CLASSIFIER_OLLAMA_RETRY_DELAY_SECONDS` | `2` | Delay between retries (both providers; historical name) |
-| `EMAIL_CLASSIFIER_PROMPT_LANGUAGE` | `fr` | `fr` or `en` classifier prompt |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API (`CLASSIFIER_PROVIDER=ollama`) |
+| `OLLAMA_MODEL` | `mistral` | Model name (`ollama pull …`) |
+| `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds) |
+| `CLASSIFIER_RETRY_COUNT` | `3` | Retries after the first attempt (both providers) |
+| `CLASSIFIER_RETRY_DELAY_SECONDS` | `2` | Delay between retries (both providers) |
+| `CLASSIFIER_PROMPT_LANGUAGE` | `fr` | `fr` or `en` classifier prompt |
 | `PIPELINE_DRY_RUN` | `false` | Same as `--dry-run` |
 | `PIPELINE_CHECKPOINT_PATH` | `.checkpoint.json` | Checkpoint file |
 | `PIPELINE_BATCH_SIZE` | `50` | Messages per Gmail page |
