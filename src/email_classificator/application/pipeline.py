@@ -204,8 +204,6 @@ class EmailProcessingPipeline:
                     email_id,
                     heuristic_result.matched_rules,
                 )
-            case _:
-                raise ValueError(f"Unhandled FilterStatus: {heuristic_result.status}")
 
         # —— DeletionGuardian ——
         guardian_input = DeletionGuardianInput(
@@ -240,8 +238,6 @@ class EmailProcessingPipeline:
                         email_id,
                         label_name,
                     )
-            case _:
-                raise ValueError(f"Unhandled FinalAction: {guardian_result.final_action}")
 
     def _summary_to_filter_input(self, summary: EmailSummary) -> EmailFilterInput:
         sender_domain: Optional[str] = None
